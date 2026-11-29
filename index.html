@@ -275,6 +275,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 .tabs2.small button{padding:5px 11px;font-size:12.5px}
 .tabs2 button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
 .wgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.dkhead{margin-top:14px}.dkhead h3{margin:0}
 .wt{position:relative;overflow:hidden;background:var(--surface);border-radius:14px;min-height:62px;padding:8px 6px;display:grid;place-items:center;text-align:center;font:700 12px var(--display);letter-spacing:.03em;text-transform:uppercase;word-break:break-word;line-height:1.25}
 .wt i{position:absolute;inset:0;display:grid;place-items:center;font-size:40px;opacity:.16;font-style:normal}
 .wt span{position:relative}
@@ -1729,14 +1730,15 @@ function itemEl(c){const st=status(c),b=document.createElement("button");b.class
   b.innerHTML=`<span class="thumb">${sceneHTML(c.t,(c.e||[]).slice(0,1))}</span><span style="min-width:0"><b>${esc(c.w)}</b><span>${esc(c.th)}</span></span><span class="pill" style="--sc:${ST_COLOR[st]}">${ST_LABEL[st]}</span>`;
   b.onclick=()=>{go("review");if(cur)queue.unshift(cur);show(c,"card")};return b}
 /* My Decks: every word you have met, filterable by status and level */
-let mineTab="learned",mineLv="all",mineLimit=150;
+let mineTab="learned",mineLv="all",mineDeck="all",mineLimit=150;
 const MINE_TABS=[["learned","Learned"],["learning","Learning"],["new","New"],["known","Known"],["saved","Saved"],["added","Added"]];
 const inTab=(t,c)=>t==="saved"?S.saved.includes(c.w):t==="added"?c.deck==="mine":wordState(c)===t;
 function wordState(c){if(S.known.includes(c.w))return"known";const s=status(c);return s==="new"?"new":(s==="learning"||s==="relearning")?"learning":"learned"}
 function openMine(tab,lv){mineTab=tab||mineTab;mineLv=lv||mineLv;mineLimit=150;go("mine")}
 function renderMine(){const L=$("mineList");L.innerHTML="";
   const ab=document.createElement("button");ab.className="primary addbtn";ab.textContent="＋ Add words";ab.onclick=openAddWords;L.append(ab);
-  const a=uniq(all()),byLv=c=>mineLv==="all"||(levelOf(c)||"Other")===mineLv;
+  const raw=all(),byDk=c=>mineDeck==="all"||c.deck===mineDeck;
+  const a=mineDeck==="all"?uniq(raw):raw.filter(byDk),byLv=c=>mineLv==="all"||(levelOf(c)||"Other")===mineLv;
   const count=t=>a.filter(byLv).filter(c=>inTab(t,c)).length;
   const tabs=document.createElement("div");tabs.className="tabs2";
   tabs.innerHTML=MINE_TABS.map(([k,n])=>`<button data-t="${k}" aria-pressed="${k===mineTab}">${n} <small>${count(k)}</small></button>`).join("");
@@ -1744,6 +1746,12 @@ function renderMine(){const L=$("mineList");L.innerHTML="";
   const lvs=document.createElement("div");lvs.className="tabs2 small";
   lvs.innerHTML=["all",...LEVELS,"Other"].map(l=>`<button data-l="${l}" aria-pressed="${l===mineLv}">${l==="all"?"All levels":l}</button>`).join("");
   lvs.querySelectorAll("button").forEach(b=>b.onclick=()=>{mineLv=b.dataset.l;mineLimit=150;renderMine()});L.append(lvs);
+  const order=[...(S.udecks||[]),...DECKS.filter(d=>d.notes),...DECKS.filter(d=>d.lv),...DECKS.filter(d=>d.ielts),...DECKS.filter(d=>!d.lv&&!d.ielts&&!d.notes)].map(d=>d.id).concat("mine");
+  const dcount={};raw.filter(byLv).filter(c=>inTab(mineTab,c)).forEach(c=>dcount[c.deck]=(dcount[c.deck]||0)+1);
+  const dks=order.filter(id=>dcount[id]);if(mineDeck!=="all"&&!dks.includes(mineDeck))dks.unshift(mineDeck);
+  const ds=document.createElement("div");ds.className="rowb";
+  ds.innerHTML=`<select id="mineDeckSel" aria-label="Deck" style="flex:1">${[`<option value="all">📚 All decks (grouped)</option>`,...dks.map(id=>{const d=deckOf(id);return`<option value="${id}"${id===mineDeck?" selected":""}>${esc(d.name)} · ${dcount[id]||0}</option>`})].join("")}</select>`;
+  ds.querySelector("select").onchange=e=>{mineDeck=e.target.value;mineLimit=150;renderMine()};L.append(ds);
   const list=a.filter(byLv).filter(c=>inTab(mineTab,c))
     .sort((x,y)=>mineTab==="new"?x.w.localeCompare(y.w):((S.st[y.w]?.due||0)-(S.st[x.w]?.due||0)));
   const empty={learned:"No learned words yet. Swipe a card right when you know it.",learning:"Nothing in progress. Words you swipe left show up here.",
@@ -1752,10 +1760,16 @@ function renderMine(){const L=$("mineList");L.innerHTML="";
   const tools=document.createElement("div");tools.className="rowb";
   tools.innerHTML=`<span class="note">${list.length} words · tap a word to open it</span>${mineTab!=="known"?`<button class="ghost" style="padding:7px 14px">Study these</button>`:""}`;
   tools.querySelector("button")?.addEventListener("click",()=>{hist=[];cur=null;queue=list.slice().sort(()=>Math.random()-.5);go("review");next()});L.append(tools);
-  const g=document.createElement("div");g.className="wgrid";
-  list.slice(0,mineLimit).forEach(c=>{const st=wordState(c),b=document.createElement("button");b.className="wt "+st;
+  const tile=c=>{const st=wordState(c),b=document.createElement("button");b.className="wt "+st;
     b.innerHTML=`<i aria-hidden="true">${esc((c.e||[])[0]||"")}</i><span>${esc(c.w)}</span>`;b.title=c.th;
-    b.onclick=()=>{go("review");if(cur)queue.unshift(cur);show(c,"card")};g.append(b)});
+    b.onclick=()=>{go("review");if(cur)queue.unshift(cur);show(c,"card")};return b};
+  if(mineDeck==="all"){const inList=raw.filter(byLv).filter(c=>inTab(mineTab,c));
+    dks.forEach(id=>{const ws=inList.filter(c=>c.deck===id).sort((x,y)=>mineTab==="new"?x.w.localeCompare(y.w):((S.st[y.w]?.due||0)-(S.st[x.w]?.due||0)));if(!ws.length)return;
+      const h=document.createElement("div");h.className="rowb dkhead";h.innerHTML=`<h3>${esc(deckOf(id).name)} <small class="note">${ws.length}</small></h3>${ws.length>9?`<button class="ghost" style="padding:5px 12px">See all</button>`:""}`;
+      h.querySelector("button")?.addEventListener("click",()=>{mineDeck=id;mineLimit=150;renderMine();window.scrollTo(0,0)});L.append(h);
+      const g=document.createElement("div");g.className="wgrid";ws.slice(0,9).forEach(c=>g.append(tile(c)));L.append(g)});return}
+  const g=document.createElement("div");g.className="wgrid";
+  list.slice(0,mineLimit).forEach(c=>g.append(tile(c)));
   L.append(g);
   if(list.length>mineLimit){const m=document.createElement("button");m.className="ghost";m.textContent=`Show more (${list.length-mineLimit})`;m.onclick=()=>{mineLimit+=300;renderMine()};L.append(m)}}
 function renderProfile(){const P=$("profile");const lvl=1+Math.floor(S.xp/XP_PER_LVL),into=S.xp%XP_PER_LVL;
