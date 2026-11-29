@@ -1357,7 +1357,7 @@ const STARS=[[8,10],[22,22],[35,8],[48,18],[62,6],[74,26],[88,14],[15,38],[56,32
 const POS=[[50,70,33],[22,34,17],[79,32,15],[86,78,11]];
 const ST_LABEL={new:"NEW",relearning:"RELEARNING",learning:"LEARNING",familiar:"FAMILIAR",confident:"CONFIDENT"};
 const ST_COLOR={new:"var(--new)",relearning:"var(--relearn)",learning:"var(--learning)",familiar:"var(--familiar)",confident:"var(--confident)"};
-const INT=[60e3,864e5,3*864e5,7*864e5,16*864e5,35*864e5,70*864e5];
+const INT=[60e3,864e5,2*864e5,3*864e5,3*864e5,3*864e5,3*864e5];
 const XP_PER_LVL=120;
 const POS_TH={"phrase":"phrase","idiom":"idiom","noun":"noun","verb":"verb","adj.":"adjective","adv.":"adverb","phrasal v.":"phrasal verb","prep.":"preposition","conj.":"conjunction"};
 const posLabel=p=>{p=String(p||"").trim();if(!p)return"";const k=p.toLowerCase().replace(/^adjective$/,"adj.").replace(/^adverb$/,"adv.");return POS_TH[k]||p};
@@ -1374,7 +1374,7 @@ const DEFAULTS=()=>({st:{},saved:[],fav:[],mine:[],extra:{},known:[],udecks:[],a
 let S=DEFAULTS();
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s==="object")S=Object.assign(S,s)}catch(e){}
 for(const[k,v]of Object.entries(DEFAULTS()))if(S[k]==null||typeof S[k]!==typeof v)S[k]=v;
-if(S.qtypes.cloze===undefined)S.qtypes.cloze=1;
+if(S.qtypes.cloze===undefined)S.qtypes.cloze=1;(()=>{const cap=Date.now()+3*864e5;for(const k in S.st){const t=S.st[k];if(t&&t.due>cap)t.due=cap}})();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 if(!S.enr||typeof S.enr!=="object")S.enr={};
 function applyEnr(c){const x=S.enr[c.w];if(!x)return c;if(x.def)c.def=x.def;if(x.dth)c.dth=x.dth;if(x.cz)c.cz=x.cz;if(!c.p&&x.p)c.p=x.p;if(!c.ex&&x.ex){c.ex=x.ex;c.exth=x.exth||""}
