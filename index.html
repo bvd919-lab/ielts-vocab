@@ -275,6 +275,44 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 .tabs2.small button{padding:5px 11px;font-size:12.5px}
 .tabs2 button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
 .wgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pb-pet{position:relative;font-size:28px;line-height:1;padding:4px 6px;border-radius:12px;background:var(--surface-2);animation:bob 2.4s ease-in-out infinite}
+.pb-pet i{position:absolute;right:-6px;top:-6px;font:800 10px var(--display);font-style:normal;background:#e8913a;color:#fff;border-radius:99px;padding:1px 5px}
+@keyframes bob{50%{transform:translateY(-3px)}}
+.petbox{display:flex;flex-direction:column;gap:12px}
+.pet-scene,.arena{position:relative;border-radius:22px;padding:14px;background:radial-gradient(120% 80% at 50% 100%,rgba(255,255,255,.12),transparent 60%),linear-gradient(160deg,var(--z1),var(--z2));display:flex;flex-direction:column;align-items:center;overflow:hidden}
+.pet-top{display:flex;gap:6px;align-self:stretch;justify-content:center;flex-wrap:wrap}
+.pet-chip{background:rgba(0,0,0,.3);color:#fff;border-radius:99px;padding:4px 10px;font:700 13px var(--display)}
+.pet-av{position:relative;margin-top:16px;background:none;display:flex;flex-direction:column;align-items:center;animation:bob 2.4s ease-in-out infinite}
+.pet-body{font-size:96px;line-height:1;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
+.pet-hat{font-size:40px;line-height:1;margin-bottom:-22px;position:relative;z-index:1}.pet-hat.sm{font-size:22px;display:block;margin-bottom:-10px}
+.pet-av.legend .pet-body{filter:drop-shadow(0 0 14px #ffd76a) drop-shadow(0 0 28px #ff9d3a)}
+.pet-av.pat{animation:squish .5s}.pet-av.eat{animation:chomp .45s 2}
+@keyframes squish{30%{transform:scale(1.15,.85)}60%{transform:scale(.92,1.08)}}
+@keyframes chomp{50%{transform:scale(1.12) rotate(-4deg)}}
+.pet-shadow{width:90px;height:12px;border-radius:50%;background:rgba(0,0,0,.35);margin-top:2px}
+.pet-name{color:#fff;font:600 14px var(--display);margin-top:8px;text-align:center}
+.pbar{height:10px;border-radius:99px;background:var(--surface-3);overflow:hidden}.pbar i{display:block;height:100%;background:linear-gradient(90deg,var(--ai-a),var(--ai-b));border-radius:99px;transition:width .6s}
+.pbar.hun i{background:linear-gradient(90deg,#ec6b62,#f2b25c,#6ad48f);background-size:300% 100%}
+.zones{display:flex;flex-direction:column;gap:8px}
+.pzone{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;background:linear-gradient(120deg,var(--z1),var(--z2));color:#fff;text-align:left}
+.pzone.lock{filter:grayscale(.8) brightness(.6)}.pzone .zi{font-size:26px}.pzone .zt{flex:1;display:flex;flex-direction:column}.pzone .zt b{font:700 14px var(--display)}.pzone .zt span{font-size:12px;opacity:.85}.pzone .zl{font-size:24px}
+.hats{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.hat{width:52px;height:52px;border-radius:14px;background:var(--surface-2);font-size:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px solid transparent}
+.hat.line{width:72px;height:72px;font-size:30px}.hat small{font:600 10px var(--display);color:var(--muted)}.hat.on{border-color:var(--ai-a)}.hat.lockd{opacity:.5}
+.fly{position:fixed;z-index:60;pointer-events:none;font-size:22px;animation:flyup 1.3s ease-out forwards}
+@keyframes flyup{0%{opacity:0;transform:translate(-50%,0) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translate(-50%,-90px) scale(1.2)}}
+.arena{flex-direction:row;justify-content:space-between;align-items:stretch;min-height:210px;padding:16px}
+.ar-foe,.ar-me{display:flex;flex-direction:column;gap:6px;width:46%}.ar-foe{align-items:flex-end;align-self:flex-start}.ar-me{align-self:flex-end;align-items:flex-start;justify-content:flex-end}
+.ar-e{font-size:72px;line-height:1;display:inline-block;filter:drop-shadow(0 6px 8px rgba(0,0,0,.4))}.ar-e.me{transform:scaleX(-1)}
+.ar-n{color:#fff;font:700 12px var(--display);opacity:.9}
+.hpb{width:100%;height:9px;border-radius:99px;background:rgba(0,0,0,.4);overflow:hidden}.hpb i{display:block;height:100%;background:#ec6b62;transition:width .4s}.hpb.me i{background:#6ad48f}
+.ar-e.atk{animation:lunge .4s}.ar-e.atkf{animation:lungef .4s}.ar-e.hit{animation:hitk .45s}
+@keyframes lunge{50%{transform:scaleX(-1) translate(-40px,-30px)}}@keyframes lungef{50%{transform:translate(-40px,30px)}}
+@keyframes hitk{20%,60%{transform:translateX(-8px);filter:brightness(2) saturate(0)}40%,80%{transform:translateX(8px)}}
+.dmg{position:fixed;z-index:60;pointer-events:none;font:900 26px var(--display);color:#fff;text-shadow:0 2px 0 #000;transform:translateX(-50%);animation:flyup 1s ease-out forwards}.dmg.crit{color:#ffd76a;font-size:32px}.dmg.bad{color:#ec6b62}
+.bq{display:flex;flex-direction:column;gap:8px;text-align:center}.bqq{font:600 16px var(--display)}.bqq.big{font-size:26px;font-weight:800}
+.bopts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.bopts .choice{background:var(--surface-2);border-radius:14px;padding:12px 8px;font:600 14px var(--display);color:var(--fg)}
+.arena.end{flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center}.endic{font-size:72px}.endt{color:#fff;font:800 24px var(--display)}
 .planbar{display:flex;align-items:center;gap:10px;background:var(--surface);border-radius:16px;padding:7px 12px;text-align:left;width:100%;flex:none}
 .pb-ring{--p:0;width:40px;height:40px;border-radius:50%;background:conic-gradient(var(--confident) calc(var(--p)*1%),var(--surface-3) 0);display:grid;place-items:center;flex:none;transition:--p .6s}
 .pb-ring b{width:31px;height:31px;border-radius:50%;background:var(--surface);display:grid;place-items:center;font:800 11px var(--display)}
@@ -1507,6 +1545,10 @@ const ST_LABEL={new:"NEW",relearning:"RELEARNING",learning:"LEARNING",familiar:"
 const ST_COLOR={new:"var(--new)",relearning:"var(--relearn)",learning:"var(--learning)",familiar:"var(--familiar)",confident:"var(--confident)"};
 const INT=[60e3,864e5,2*864e5,3*864e5,3*864e5,3*864e5,3*864e5];
 const XP_PER_LVL=120;
+/* levels get harder: level L needs 100+30*L XP. Players keep the level they already had when this curve arrived */
+const needXP=L=>100+30*L;
+function LV(){if(S.lvB==null){S.lvB=1+Math.floor(S.xp/XP_PER_LVL);S.xpB=(S.lvB-1)*XP_PER_LVL}
+  let L=S.lvB,x=S.xp-S.xpB;while(x>=needXP(L)){x-=needXP(L);L++}return{L,into:x,need:needXP(L)}}
 const POS_TH={"phrase":"phrase","idiom":"idiom","noun":"noun","verb":"verb","adj.":"adjective","adv.":"adverb","phrasal v.":"phrasal verb","prep.":"preposition","conj.":"conjunction"};
 const posLabel=p=>{p=String(p||"").trim();if(!p)return"";const k=p.toLowerCase().replace(/^adjective$/,"adj.").replace(/^adverb$/,"adv.");return POS_TH[k]||p};
 
@@ -1517,13 +1559,116 @@ const BASE=DECKS.flatMap(d=>d.w.map(a=>mk(a,d.id)));
 
 /* ---------- state ---------- */
 const KEY="vividvocab-v1";
-const DEFAULTS=()=>({st:{},saved:[],fav:[],mine:[],extra:{},known:[],udecks:[],ach:{},log:[],xp:0,streak:0,last:"",day:"",today:0,total:0,goalHit:0,goal:12,plan:"heavy",exam:"2027-04-17",target:"7.5",pd:{},cam:{"11-1":1,"12-1":1,"13-1":1,"14-1":1,"15-1":1},
+const DEFAULTS=()=>({st:{},saved:[],fav:[],mine:[],extra:{},known:[],udecks:[],ach:{},log:[],xp:0,streak:0,last:"",day:"",today:0,total:0,goalHit:0,goal:12,pet:{},plan:"heavy",exam:"2027-04-17",target:"7.5",pd:{},cam:{"11-1":1,"12-1":1,"13-1":1,"14-1":1,"15-1":1},
   filter:"all",mix:"some",sound:true,accent:"us",interests:"",qtypes:{cloze:1,syn:1,def:1,img:1,spell:1},matchBest:0});
 let S=DEFAULTS();
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s==="object")S=Object.assign(S,s)}catch(e){}
 for(const[k,v]of Object.entries(DEFAULTS()))if(S[k]==null||typeof S[k]!==typeof v)S[k]=v;
 if(S.qtypes.cloze===undefined)S.qtypes.cloze=1;
 if(!S.planOn){S.planOn=1;S.filter="plan"}
+/* ===== Study Buddy: a pet RPG that grows as you study ===== */
+const PET_LINES={dragon:{n:"Dragon",f:["🥚","🦎","🐲","🐉","🐉"]},bird:{n:"Phoenix",f:["🥚","🐣","🐥","🦅","🦚"]},cat:{n:"Lion",f:["🥚","🐱","🐈","🐆","🦁"]}};
+const PET_STAGE=[["Egg",1],["Hatchling",3],["Young",8],["Adult",15],["Legend",25]];
+const ZONES=[
+ {n:"Whispering Woods",ic:"🌲",bg:["#2f6b3f","#13301c"],foe:"🐺",fn:"Word Wolf",lv:1,hp:5,loot:"🎀"},
+ {n:"Spelling Desert",ic:"🏜️",bg:["#a0703a","#4a2f14"],foe:"🦂",fn:"Typo Scorpion",lv:3,hp:6,loot:"🧢"},
+ {n:"Synonym Sea",ic:"🌊",bg:["#2a5f8f","#102a45"],foe:"🦈",fn:"Shark of Synonyms",lv:5,hp:7,loot:"🎩"},
+ {n:"Mount Meaning",ic:"🏔️",bg:["#5a6d86","#232d3d"],foe:"👹",fn:"Ogre of Meaning",lv:7,hp:8,loot:"🎓"},
+ {n:"Grammar Castle",ic:"🏰",bg:["#5b4a8a","#261d40"],foe:"🧛",fn:"Count Grammar",lv:9,hp:9,loot:"👑",unlock:"cat"},
+ {n:"Volcano of Verbs",ic:"🌋",bg:["#9a3b2a","#3d140c"],foe:"👾",fn:"Verb Invader",lv:12,hp:10,loot:"⛑️"},
+ {n:"Lexis Space Station",ic:"🌌",bg:["#2b2f6b","#0d0f2a"],foe:"👽",fn:"Alien Lexis",lv:15,hp:11,loot:"🪖"},
+ {n:"Frozen Fjord",ic:"❄️",bg:["#4b8fa8","#173a47"],foe:"☃️",fn:"Snow Spell",lv:18,hp:12,loot:"🎧"},
+ {n:"Haunted Library",ic:"🕸️",bg:["#4a4a4a","#161616"],foe:"👻",fn:"Library Ghost",lv:21,hp:13,loot:"🪄"},
+ {n:"Band 7.5 Summit",ic:"🏆",bg:["#8a6d1f","#3a2c08"],foe:"💀",fn:"Exam Lord",lv:25,hp:15,loot:"💎"}];
+function pet(){const p=S.pet||(S.pet={});if(!p.sp)Object.assign(p,{sp:"dragon",name:"Buddy",xp:0,food:5,en:2,fed:Date.now(),hats:[],hat:"",zone:0,lines:["dragon"],rc:0,wins:0});return p}
+const petNeed=L=>50+15*L;
+function petLv(){const p=pet();let L=1,x=p.xp;while(x>=petNeed(L)){x-=petNeed(L);L++}return{L,into:x,need:petNeed(L)}}
+function petStage(L){let i=0;PET_STAGE.forEach(([_,m],k)=>{if(L>=m)i=k});return i}
+function petFace(){const p=pet(),L=petLv().L;return PET_LINES[p.sp].f[petStage(L)]}
+function petMood(){const h=(Date.now()-pet().fed)/36e5;return h<12?["😄","Happy",100]:h<36?["🙂","Fine",70]:h<72?["😟","Hungry",35]:["😢","Very hungry",10]}
+function petReward(food,en,why){const p=pet();p.food+=food||0;p.en=Math.min(5,p.en+(en||0));save();if(why&&(food||en))toast(`${why}: ${food?"+"+food+" 🍖 ":""}${en?"+"+en+" ⚡":""}`);try{renderPlanBar()}catch(e){}}
+function openPet(){const box=document.createElement("div");box.className="petbox";box.id="petBox";openSheet("Study Buddy",box);renderPet()}
+function renderPet(){const box=$("petBox");if(!box)return;const p=pet(),l=petLv(),st=petStage(l.L),m=petMood(),z=ZONES[Math.min(p.zone,ZONES.length-1)];
+  const nextSt=PET_STAGE[st+1];
+  box.innerHTML=`<div class="pet-scene" style="--z1:${z.bg[0]};--z2:${z.bg[1]}">
+      <div class="pet-top"><span class="pet-chip">🍖 ${p.food}</span><span class="pet-chip">⚡ ${p.en}/5</span><span class="pet-chip">${m[0]} ${m[1]}</span></div>
+      <button class="pet-av${st===4?" legend":""}" id="petAv" aria-label="Pat your buddy"><span class="pet-hat">${p.hat||""}</span><span class="pet-body">${petFace()}</span></button>
+      <div class="pet-shadow"></div>
+      <div class="pet-name"><b id="petName">${esc(p.name)}</b> · ${PET_STAGE[st][0]} ${PET_LINES[p.sp].n} · Lv ${l.L}</div>
+    </div>
+    <div class="panel">
+      <div class="rowb"><span class="note">Buddy XP</span><span class="note">${l.into}/${l.need}${nextSt?` · ${nextSt[0]} at Lv ${nextSt[1]}`:""}</span></div>
+      <div class="pbar"><i style="width:${l.into/l.need*100}%"></i></div>
+      <div class="rowb"><span class="note">Fullness</span><span class="note">${m[1]}</span></div>
+      <div class="pbar hun"><i style="width:${m[2]}%"></i></div>
+      <div class="trow"><button class="primary" id="petFeed" ${p.food?"":"disabled"}>🍖 Feed (+15 XP)</button><button class="ghost" id="petFeed5" ${p.food>=5?"":"disabled"}>Feed ×5</button></div>
+      <div class="note">Earn food by studying: every new word you pass = 🍖, every 5 reviews = 🍖, each plan task = 🍖🍖 + ⚡</div>
+    </div>
+    <h3 class="sech">Adventure · costs ⚡ 1</h3>
+    <div class="zones">${ZONES.map((zz,i)=>{const lock=l.L<zz.lv||i>p.zone,done=i<p.zone;
+      return`<button class="pzone${lock?" lock":""}${done?" pz-done":""}" data-z="${i}" style="--z1:${zz.bg[0]};--z2:${zz.bg[1]}"><span class="zi">${zz.ic}</span><span class="zt"><b>${i+1}. ${zz.n}</b><span>${lock?(i>p.zone?"Clear the previous zone first":"Buddy needs Lv "+zz.lv):done?"Cleared ✓ · replay for food":"Boss: "+zz.foe+" "+zz.fn}</span></span><span class="zl">${done?zz.loot:lock?"🔒":zz.foe}</span></button>`}).join("")}</div>
+    <h3 class="sech">Wardrobe</h3>
+    <div class="hats"><button class="hat${!p.hat?" on":""}" data-h="">✖️</button>${p.hats.map(h=>`<button class="hat${p.hat===h?" on":""}" data-h="${h}">${h}</button>`).join("")}${p.hats.length?"":`<span class="note">Beat bosses to win hats</span>`}</div>
+    <h3 class="sech">Buddies</h3>
+    <div class="hats">${Object.entries(PET_LINES).map(([k,v])=>{const has=p.lines.includes(k);return`<button class="hat line${p.sp===k?" on":""}${has?"":" lockd"}" data-sp="${k}" title="${v.n}">${has?v.f[Math.max(1,petStage(l.L))]:"🔒"}<small>${v.n}</small></button>`}).join("")}</div>
+    <div class="note">🦅 Phoenix unlocks at 300 words learned · 🦁 Lion unlocks by beating Grammar Castle</div>
+    <button class="ghost" id="petRename">✏️ Rename</button>`;
+  $("petAv").onclick=()=>{const a=$("petAv");a.classList.remove("pat");void a.offsetWidth;a.classList.add("pat");sfx("pop");hearts(a,"💕")};
+  $("petFeed").onclick=()=>feedPet(1);$("petFeed5").onclick=()=>feedPet(5);
+  $("petRename").onclick=()=>{const n=prompt("Name your buddy",p.name);if(n&&n.trim()){p.name=n.trim().slice(0,16);save();renderPet()}};
+  box.querySelectorAll(".pzone").forEach(b=>b.onclick=()=>{const i=+b.dataset.z;if(b.classList.contains("lock")){sfx("again");toast(i>p.zone?"Clear the previous zone first":"Feed your buddy to Lv "+ZONES[i].lv);return}
+    if(p.en<1){toast("No ⚡ energy. Finish a plan task to get more");return}startBattle(i)});
+  box.querySelectorAll(".hat[data-h]").forEach(b=>b.onclick=()=>{p.hat=b.dataset.h;save();sfx("pop");renderPet()});
+  box.querySelectorAll(".line").forEach(b=>b.onclick=()=>{const k=b.dataset.sp;if(!p.lines.includes(k)){toast(k==="bird"?"Learn 300 words to unlock":"Beat Grammar Castle to unlock");return}p.sp=k;save();sfx("pop");renderPet()})}
+function hearts(el,ch,n=6){if(RM)return;const r=el.getBoundingClientRect();for(let i=0;i<n;i++){const h=document.createElement("span");h.className="fly";h.textContent=ch;
+  h.style.left=(r.left+r.width/2+(Math.random()-.5)*r.width*.8)+"px";h.style.top=(r.top+r.height*.35)+"px";h.style.animationDelay=(i*60)+"ms";document.body.append(h);setTimeout(()=>h.remove(),1400)}}
+function feedPet(n){const p=pet();n=Math.min(n,p.food);if(!n)return;const before=petLv(),bs=petStage(before.L);p.food-=n;p.xp+=15*n;p.fed=Date.now();save();
+  sfx("coin");vib(10);const a=$("petAv");if(a){a.classList.remove("eat");void a.offsetWidth;a.classList.add("eat");hearts(a,"🍖",Math.min(6,n+2))}
+  const after=petLv();setTimeout(()=>{renderPet();try{renderPlanBar()}catch(e){};
+    if(petStage(after.L)>bs){sfx("fanfare");confetti(140);celebrate(petFace(),`${p.name} evolved!`,`Now a ${PET_STAGE[petStage(after.L)][0]} ${PET_LINES[p.sp].n}`)}
+    else if(after.L>before.L){sfx("level");confetti(60);toast(`${p.name} reached Lv ${after.L}!`)}},450)}
+/* ---- battle: answer word questions to attack ---- */
+let BT=null;
+function battleQs(n){let pool=uniq(all()).filter(c=>S.st[c.w]&&c.def&&c.th);if(pool.length<8)pool=uniq(all()).filter(c=>c.def&&c.th);
+  const pick=pool.slice().sort(()=>Math.random()-.5).slice(0,n);
+  return pick.map((c,i)=>{const others=pool.filter(o=>o.w!==c.w).sort(()=>Math.random()-.5);
+    if(i%2===0){const opts=[c.w,...others.slice(0,3).map(o=>o.w)].sort(()=>Math.random()-.5);return{q:c.def,hint:"Which word means this?",opts,a:c.w}}
+    const opts=[c.th,...others.filter(o=>o.th!==c.th).slice(0,3).map(o=>o.th)].sort(()=>Math.random()-.5);return{q:c.w,hint:"What does it mean?",opts,a:c.th,big:1}})}
+function startBattle(i){const p=pet(),z=ZONES[i],st=petStage(petLv().L);p.en--;save();
+  BT={i,z,hp:z.hp,max:z.hp,php:3+st,pmax:3+st,qs:battleQs(z.hp+6),k:0,dmg:1+(st>=3?1:0)};renderBattle()}
+function renderBattle(){const box=$("petBox");if(!box||!BT)return;const p=pet(),q=BT.qs[BT.k];
+  if(!q){endBattle(false);return}
+  box.innerHTML=`<div class="arena" style="--z1:${BT.z.bg[0]};--z2:${BT.z.bg[1]}">
+      <div class="ar-foe"><div class="hpb"><i style="width:${BT.hp/BT.max*100}%"></i></div><span class="ar-n">${BT.z.fn}</span><span class="ar-e" id="foeE">${BT.z.foe}</span></div>
+      <div class="ar-me"><span class="ar-e me" id="meE">${p.hat?`<span class="pet-hat sm">${p.hat}</span>`:""}${petFace()}</span><div class="hpb me"><i style="width:${BT.php/BT.pmax*100}%"></i></div><span class="ar-n">${esc(p.name)} · ❤️ ${BT.php}</span></div>
+    </div>
+    <div class="bq"><div class="note">${q.hint}</div><div class="bqq${q.big?" big":""}">${esc(q.q)}</div>
+      <div class="bopts">${q.opts.map(o=>`<button class="choice" data-o="${esc(o)}">${esc(o)}</button>`).join("")}</div></div>
+    <button class="ghost" id="runAway">🏃 Run away</button>`;
+  box.querySelectorAll(".bopts .choice").forEach(b=>b.onclick=()=>answerBattle(b,q));
+  $("runAway").onclick=()=>{BT=null;renderPet()}}
+function floatDmg(el,t,cls){const r=el.getBoundingClientRect(),d=document.createElement("span");d.className="dmg "+(cls||"");d.textContent=t;d.style.left=(r.left+r.width/2)+"px";d.style.top=(r.top)+"px";document.body.append(d);setTimeout(()=>d.remove(),1000)}
+function answerBattle(btn,q){const box=$("petBox");box.querySelectorAll(".bopts .choice").forEach(b=>b.disabled=true);
+  const ok=btn.dataset.o===q.a;
+  if(ok){btn.classList.add("right");const crit=Math.random()<.2,d=BT.dmg*(crit?2:1);BT.hp=Math.max(0,BT.hp-d);sfx("right");
+    const me=$("meE"),foe=$("foeE");me.classList.add("atk");setTimeout(()=>{foe.classList.add("hit");floatDmg(foe,(crit?"CRIT -":"-")+d,crit?"crit":"");vib(15)},220)}
+  else{btn.classList.add("wrong");box.querySelectorAll(".bopts .choice").forEach(b=>{if(b.dataset.o===q.a)b.classList.add("right")});BT.php--;sfx("wrong");
+    const me=$("meE"),foe=$("foeE");foe.classList.add("atkf");setTimeout(()=>{me.classList.add("hit");floatDmg(me,"-1","bad");vib([20,40,20])},220)}
+  setTimeout(()=>{if(!BT)return;if(BT.hp<=0)endBattle(true);else if(BT.php<=0)endBattle(false);else{BT.k++;renderBattle()}},ok?900:1500)}
+function endBattle(win){const box=$("petBox"),p=pet(),i=BT.i,z=BT.z,first=win&&i===p.zone;BT=null;let msg="";
+  if(win){p.wins++;p.food+=first?6:3;if(first){p.zone=i+1;if(!p.hats.includes(z.loot))p.hats.push(z.loot);if(z.unlock&&!p.lines.includes(z.unlock))p.lines.push(z.unlock)}
+    msg=first?`You won ${z.loot}${z.unlock?" and unlocked 🦁 Lion":""} + 6 🍖`:"+3 🍖";save();sfx("fanfare");confetti(160)}
+  else{sfx("again");save()}
+  box.innerHTML=`<div class="arena end" style="--z1:${z.bg[0]};--z2:${z.bg[1]}"><div class="endic">${win?"🏆":"💫"}</div><div class="endt">${win?"Victory!":"Your buddy fainted"}</div>
+    <div class="note" style="color:#fff">${win?msg:"Learn more words, then try again. Wrong answers show the right word, so you learn either way."}</div></div>
+    <button class="primary" id="btBack">Back to ${esc(p.name)}</button>`;
+  $("btBack").onclick=renderPet;if(win&&first)setTimeout(()=>celebrate(z.loot,`${z.n} cleared!`,msg),600)}
+function petTick(kind){const p=pet(),d=dayRec();
+  if(kind==="new"){p.food++;if(d.nw%10===0)p.en=Math.min(5,p.en+1)}
+  if(kind==="review"){p.rc=(p.rc||0)+1;if(p.rc%5===0)p.food++}
+  if(kind==="bird"&&!p.lines.includes("bird")&&uniq(all()).filter(c=>S.st[c.w]).length>=300){p.lines.push("bird");setTimeout(()=>celebrate("🐣","Phoenix unlocked!","You learned 300 words. Switch buddies in Study Buddy"),500)}
+  save()}
+
 /* ===== Today's plan: daily goals, exam countdown, Cambridge test tracker ===== */
 const PLANS={light:{n:"Light",h:"~1 h a day",nw:10},medium:{n:"Medium",h:"~2 h a day",nw:15},heavy:{n:"Heavy",h:"~3 h a day",nw:20}};
 const LISTEN_DECK="i-listen";
@@ -1564,12 +1709,12 @@ function planQueue(){const due=dueAll().sort((a,b)=>S.st[a.w].due-S.st[b.w].due)
 function planStats(){const r=dayRec(),p=planDay(),due=dueAll().length,items=p.items.length,ticked=p.items.filter(i=>r.ck[i[0]]).length;
   const newDone=Math.min(r.nw,p.nw)>=p.nw,revDone=due===0;
   return{p,due,newN:r.nw,newT:p.nw,newDone,revDone,items,ticked,all:(newDone?1:0)+(revDone?1:0)+ticked,tot:items+2}}
-function bumpNew(){dayRec().nw++;renderPlanBar();checkPlanDone()}
-function checkPlanDone(){const s=planStats(),r=dayRec();if(s.all>=s.tot&&!r.full){r.full=1;save();setTimeout(()=>{try{celebrate("🎯","Today's plan complete!","Every goal for today is done")}catch(e){}},400)}}
+function bumpNew(){dayRec().nw++;try{petTick("new");petTick("bird")}catch(e){};renderPlanBar();checkPlanDone()}
+function checkPlanDone(){const s=planStats(),r=dayRec();if(s.all>=s.tot&&!r.full){r.full=1;petReward(5,2,"Full plan day");save();setTimeout(()=>{try{celebrate("🎯","Today's plan complete!","Every goal for today is done")}catch(e){}},400)}}
 function renderPlanBar(){const b=$("planBar");if(!b)return;const s=planStats(),days=examDays();
   b.innerHTML=`<span class="pb-ring" style="--p:${s.all/s.tot*100}"><b>${s.all}/${s.tot}</b></span>
     <span class="pb-t"><b>Today's plan</b><span>🆕 ${Math.min(s.newN,s.newT)}/${s.newT} new · 🔁 ${s.due} due · ✅ ${s.ticked}/${s.items} tasks</span></span>
-    <span class="pb-x">${days!=null?`<b>${days}</b>days`:""}</span>`}
+    <span class="pb-pet" title="Study Buddy">${petFace()}${pet().food?`<i>${pet().food>99?"99+":pet().food}</i>`:""}</span><span class="pb-x">${days!=null?`<b>${days}</b>days`:""}</span>`}
 function examDays(){const t=Date.parse((S.exam||"")+"T09:00:00");return isNaN(t)?null:Math.max(0,Math.ceil((t-Date.now())/864e5))}
 const CAM_BOOKS=[11,12,13,14,15,16,17,18,19],camKey=(b,t)=>b+"-"+t;
 function openPlan(){const box=document.createElement("div");box.className="planbox";box.id="planBox";openSheet("Today's plan",box);renderPlan()}
@@ -1602,7 +1747,7 @@ function renderPlan(){const box=$("planBox");if(!box)return;const s=planStats(),
       <div class="rowb"><span>Study plan</span><select id="plPlan">${Object.entries(PLANS).map(([k,v])=>`<option value="${k}"${k===p?" selected":""}>${v.n} · ${v.h} · ${v.nw} new words</option>`).join("")}</select></div>
       <div class="note">From band 5 to 7.5 takes roughly 500 hours of focused study. The Heavy plan is the one that fits that goal by April.</div>
     </div>`;
-  box.querySelectorAll(".tick").forEach(b=>b.onclick=()=>{const k=b.dataset.k;r.ck[k]=!r.ck[k];if(r.ck[k]){sfx("ok");vib(8)}save();renderPlan();renderPlanBar();checkPlanDone()});
+  box.querySelectorAll(".tick").forEach(b=>b.onclick=()=>{const k=b.dataset.k;r.ck[k]=!r.ck[k];if(r.ck[k]){sfx("ok");vib(8);r.rw=r.rw||{};if(!r.rw[k]){r.rw[k]=1;petReward(2,1,"Task done")}}save();renderPlan();renderPlanBar();checkPlanDone()});
   box.querySelectorAll(".cam").forEach(b=>b.onclick=()=>{const k=b.dataset.c;if(S.cam[k])delete S.cam[k];else{S.cam[k]=1;sfx("coin")}save();renderPlan()});
   $("plGo").onclick=()=>{closeSheet();startDeck("plan")};
   $("plExam").onchange=e=>{S.exam=e.target.value;save();renderPlan();renderPlanBar()};
@@ -1654,14 +1799,13 @@ const SCHEMA=`{"word":"lowercase word","pron":"syllables with stress in caps e.g
 function header(){try{renderPlanBar()}catch(e){}$("streakStat").classList.toggle("lit",S.last===todayStr);
   $("streak").textContent=S.streak;$("today").textContent=S.today;$("goal").textContent=S.goal;
   $("goalRing").style.setProperty("--p",Math.min(100,S.today/S.goal*100));
-  $("lvl").textContent=1+Math.floor(S.xp/XP_PER_LVL);
-  $("lvlRing").style.setProperty("--p",(S.xp%XP_PER_LVL)/XP_PER_LVL*100)}
+  {const l=LV();$("lvl").textContent=l.L;$("lvlRing").style.setProperty("--p",l.into/l.need*100)}}
 function fillFilter(){const sel=$("filter");sel.innerHTML="";
   const opts=[["plan","📅 Today's plan"],["all","All Decks"],...DECKS.map(d=>[d.lv?"lv:"+d.lv:d.id,d.lv?"All "+d.lv+" words":d.name]),...(S.udecks||[]).map(d=>[d.id,d.name]),["mine","My added words"],["saved","My Decks"],["fav","Favourites"]];
   opts.forEach(([v,n])=>{const o=document.createElement("option");o.value=v;o.textContent=n;sel.append(o)});
   if(!opts.some(o=>o[0]===S.filter))S.filter="all";sel.value=S.filter}
-function addXP(n){const before=Math.floor(S.xp/XP_PER_LVL);S.xp+=n;sess.xp+=n;header();checkAch();if(n>=5)floatXP(n);
-  if(Math.floor(S.xp/XP_PER_LVL)>before){bump($("lvl").parentElement);const L=Math.floor(S.xp/XP_PER_LVL)+1;setTimeout(()=>celebrate("⭐",`Level ${L}!`,"You levelled up. Keep going to unlock more badges."),700)}}
+function addXP(n){const before=LV().L;S.xp+=n;sess.xp+=n;header();checkAch();if(n>=5)floatXP(n);
+  if(LV().L>before){bump($("lvl").parentElement);const L=LV().L;try{petReward(5,1,"Level up bonus")}catch(e){};setTimeout(()=>celebrate("⭐",`Level ${L}!`,"You levelled up. Keep going to unlock more badges."),700)}}
 function touchStreak(){if(S.last===todayStr)return;const y=new Date(Date.now()-864e5).toDateString();S.streak=S.last===y?S.streak+1:1;S.last=todayStr;
   bump($("streakStat"));if(S.streak>=2)setTimeout(()=>celebrate("🔥",`${S.streak}-day streak!`,"You've practised every day. Come back tomorrow to keep it alive."),500)}
 
@@ -1764,7 +1908,7 @@ $("spell").addEventListener("submit",e=>{e.preventDefault();if(answered||!cur)re
   if(!v){i.focus();return}answered=true;const ok=v===cur.w;i.className=ok?"right":"wrong";i.disabled=true;if(!ok)i.value=v+"  →  "+cur.w;afterAnswer(ok)});
 $("spell").addEventListener("click",e=>e.stopPropagation());
 function flip(){if(!cur)return;$("card").classList.toggle("flipped");sfx("flip");vib(6)}
-function rate(r){if(!cur)return;{const d=dayRec();d.intro=d.intro||[];d.got=d.got||[];const w=cur.w;if(!S.st[w]&&!d.intro.includes(w))d.intro.push(w);if(r!==0&&d.intro.includes(w)&&!d.got.includes(w)){d.got.push(w);bumpNew()}}const now=Date.now(),old=S.st[cur.w],st=old?{...old}:{b:0};
+function rate(r){if(!cur)return;{const d=dayRec();if(r!==0&&S.st[cur.w]){try{petTick("review")}catch(e){}}d.intro=d.intro||[];d.got=d.got||[];const w=cur.w;if(!S.st[w]&&!d.intro.includes(w))d.intro.push(w);if(r!==0&&d.intro.includes(w)&&!d.got.includes(w)){d.got.push(w);bumpNew()}}const now=Date.now(),old=S.st[cur.w],st=old?{...old}:{b:0};
   if(r===0){if(old&&old.b>=2)st.re=1;st.b=0;st.due=now+INT[0];queue.splice(Math.min(3,queue.length),0,cur)}
   else{st.b=okBox(cur);st.due=now+INT[st.b];delete st.re}
   S.st[cur.w]=st;S.today++;S.total++;touchStreak();addXP(5);vib(12);
@@ -2006,11 +2150,11 @@ function renderMine(){const L=$("mineList");L.innerHTML="";
   list.slice(0,mineLimit).forEach(c=>g.append(tile(c)));
   L.append(g);
   if(list.length>mineLimit){const m=document.createElement("button");m.className="ghost";m.textContent=`Show more (${list.length-mineLimit})`;m.onclick=()=>{mineLimit+=300;renderMine()};L.append(m)}}
-function renderProfile(){const P=$("profile");const lvl=1+Math.floor(S.xp/XP_PER_LVL),into=S.xp%XP_PER_LVL;
+function renderProfile(){const P=$("profile");const _l=LV(),lvl=_l.L,into=_l.into,need=_l.need;
   const a=all(),sb=statusBar(a),log=S.log||[];
   const avg=log.length?Math.round(log.reduce((t,x)=>t+x.s,0)/log.length):null;
-  P.innerHTML=`${progressHTML()}<div class="lvlcard"><div class="bigring" style="--p:${into/XP_PER_LVL*100}"><div>${lvl}</div></div>
-    <div><div style="font:800 20px var(--display)">Level ${lvl}</div><div class="note">${S.xp} XP · ${XP_PER_LVL-into} XP to next level</div>
+  P.innerHTML=`${progressHTML()}<div class="lvlcard"><div class="bigring" style="--p:${into/need*100}"><div>${lvl}</div></div>
+    <div><div style="font:800 20px var(--display)">Level ${lvl}</div><div class="note">${S.xp} XP · ${need-into} XP to next level (each level needs more)</div>
     <div class="note">Correct quiz +10 · Review +5 · Writing = score ÷ 10</div></div></div>
     <div class="tiles"><div class="tile"><b>🔥 ${S.streak}</b><span>Day streak</span></div><div class="tile"><b>${a.length-sb.n.new}</b><span>Words studied</span></div><div class="tile"><b>${avg??"–"}</b><span>Avg writing score</span></div></div>
     <div class="panel"><div class="rowb"><h3>Badges</h3><span class="note">${ACH.filter(a=>S.ach[a.id]).length}/${ACH.length}</span></div>
@@ -2401,8 +2545,8 @@ const ACH=[
  {id:"match",ic:"🧩",name:"Matcher",how:"Finish one Word Match game",t:()=>(S.matchWins||0)>=1},
  {id:"b2",ic:"🎓",name:"B2 ready",how:"10 confident B2 words",t:()=>lvConf("b2")>=10},
  {id:"c1",ic:"👑",name:"C1 reached",how:"10 confident C1 words",t:()=>lvConf("c1")>=10},
- {id:"l5",ic:"🎖️",name:"Level 5",how:"Reach level 5",t:()=>S.xp>=4*XP_PER_LVL},
- {id:"l10",ic:"🏅",name:"Level 10",how:"Reach level 10",t:()=>S.xp>=9*XP_PER_LVL}];
+ {id:"l5",ic:"🎖️",name:"Level 5",how:"Reach level 5",t:()=>LV().L>=5},
+ {id:"l10",ic:"🏅",name:"Level 10",how:"Reach level 10",t:()=>LV().L>=10}];
 function checkAch(){const got=ACH.filter(a=>!S.ach[a.id]&&a.t());if(!got.length)return;
   got.forEach(a=>S.ach[a.id]=Date.now());save();
   setTimeout(()=>celebrate(got[0].ic,got.length>1?`${got.length} new badges!`:"New badge!",got.map(a=>a.name+" — "+a.how).join(" · ")),600)}
@@ -2575,7 +2719,7 @@ setTimeout(()=>{const t=sharedText();if(t)magic(t)},0);
 /* ---------- boot ---------- */
 fillFilter();header();buildQueue();next();
 
-$("planBar").onclick=openPlan;renderPlanBar();
+$("planBar").onclick=e=>{if(e.target.closest(".pb-pet"))openPet();else openPlan()};renderPlanBar();
 </script>
 </body>
 </html>
