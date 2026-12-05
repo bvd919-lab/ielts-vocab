@@ -2256,7 +2256,14 @@ function planPool(){const a=uniq(all()).filter(c=>!S.known.includes(c.w)&&!S.st[
     H=sh(a.filter(c=>!cam.has(c.w)&&!lis.has(c.w)&&["B2","C1","C2"].includes(levelOf(c))));
   // your Cambridge notes first, then the Listening hard words, then other B2+ words
   return C.concat(L,H)}
-function planQueue(){const due=dueAll().sort((a,b)=>S.st[a.w].due-S.st[b.w].due),nw=planPool().slice(0,newLeft()),q=[];
+function planQueue(){const cam=new Set(cardsFor("cambridge").map(c=>c.w)),now=Date.now();
+  // reviews: Cambridge words first, then the rest
+  const due=dueAll().sort((a,b)=>(cam.has(b.w)-cam.has(a.w))||(S.st[a.w].due-S.st[b.w].due)),nw=planPool().slice(0,newLeft()),q=[];
+  // Cambridge boost: up to 10 extra Cambridge words a day (weakest first) even if not due, so they stay in the mix
+  const r=dayRec();r.camx=r.camx||[];const camNew=nw.filter(c=>cam.has(c.w)).length,room=Math.max(0,10-camNew-r.camx.length);
+  if(room){const dueSet=new Set(due.map(c=>c.w)),extra=uniq(all()).filter(c=>cam.has(c.w)&&S.st[c.w]&&!dueSet.has(c.w)&&!S.known.includes(c.w)&&!r.camx.includes(c.w))
+      .sort((a,b)=>(S.st[a.w].b-S.st[b.w].b)||(S.st[a.w].due-S.st[b.w].due)).slice(0,room);
+    extra.forEach(c=>r.camx.push(c.w));due.unshift(...extra)}
   // mix: one new word, then one review, so new words keep coming even with many reviews
   while(due.length||nw.length){if(nw.length)q.push(nw.shift());if(due.length)q.push(due.shift())}
   return q}
@@ -2280,7 +2287,7 @@ function renderPlan(){const box=$("planBox");if(!box)return;const s=planStats(),
       <div class="note">${s.p.kind} · ${PLANS[p].n} plan (${PLANS[p].h})</div></div><span class="pb-ring big" style="--p:${s.all/s.tot*100}"><b>${s.all}/${s.tot}</b></span></div>
     <h3 class="sech">Today</h3>
     <div class="pl-list">
-      ${row(s.newDone,"🆕",`Learn ${s.newT} new words (${Math.min(s.newN,s.newT)}/${s.newT})`,"Your 📘 Cambridge words first, then 🎧 Listening hard words")}
+      ${row(s.newDone,"🆕",`Learn ${s.newT} new words (${Math.min(s.newN,s.newT)}/${s.newT})`,"📘 Cambridge first (+ up to 10 Cambridge reviews a day), then 🎧 Listening hard words")}
       ${row(s.revDone,"🔁",s.due?`Finish your reviews (${s.due} due)`:"All reviews done","Words come back every 1–7 days")}
       ${s.p.items.map(([k,ic,t,sub])=>`<button class="pl-row tick${r.ck[k]?" pl-done":""}" data-k="${k}"><span class="pl-ck">${r.ck[k]?"✓":""}</span><span class="pl-ic">${ic}</span><span class="pl-t"><b>${esc(t)}</b>${sub?`<span>${esc(sub)}</span>`:""}</span></button>`).join("")}
     </div>
