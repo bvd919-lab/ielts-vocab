@@ -1978,9 +1978,10 @@ ch2:{k:"bar",ti:"Household energy use by appliance",u:"kWh per day",x:["Heating"
 const WR=(()=>{const a=[];for(let i=0;i<10;i++){a.push({...WR_T2[i],t:2,id:"w"+(2*i+1)});a.push({...WR_T1[i],t:1,id:"w"+(2*i+2)})}return a})();
 const RD_ON=false;const RD_TOP=["Environment","Technology","Health","Education","History","Science","Society","Business","Psychology","Urban life"];
 const RD_QT=["Sentence completion","Summary completion","Note completion","Sentence completion"];
-let PR={mode:"list",tab:"w",i:0,step:1},prTimer=null;
+let PR={mode:"list",tab:"w2",i:0,step:1},prTimer=null;
 const wpS=id=>(S.wp[id]=S.wp[id]||{}),wDone=i=>{const s=S.wp[WR[i].id];return!!(s&&(s.res||s.skip))};
-const wOpen=i=>i===0||wDone(i-1),rDone=i=>!!(S.rp[i]&&S.rp[i].sc!=null),rOpen=i=>i===0||rDone(i-1);
+const wPrev=i=>{for(let j=i-1;j>=0;j--)if(WR[j].t===WR[i].t)return j;return-1},wNum=i=>WR.slice(0,i+1).filter(x=>x.t===WR[i].t).length,wNext=i=>{for(let j=i+1;j<WR.length;j++)if(WR[j].t===WR[i].t)return j;return-1};
+const wOpen=i=>{const j=wPrev(i);return j<0||wDone(j)},rDone=i=>!!(S.rp[i]&&S.rp[i].sc!=null),rOpen=i=>i===0||rDone(i-1);
 const wc=t=>(t.trim().match(/\S+/g)||[]).length;
 function wrParse(a){if(a._p)return a._p;const ph=[];const plain=a.m.replace(/\[\[([^\]]+)\]\]/g,(_,x)=>{const[p,key,th,en,bad]=x.split("|");ph.push({p,key,th,en,bad});return p});
   return a._p={ph,plain}}
@@ -2008,25 +2009,25 @@ function chartHTML(ch){if(!ch)return"";const leg=`<div class="chleg">${(ch.k==="
   else{const gs=ch.s.length,bw=cw*.7/gs;ch.s.forEach(([_,v],k)=>v.forEach((p,i)=>g+=`<rect x="${(L+cw*i+cw*.15+bw*k).toFixed(1)}" y="${y(p).toFixed(1)}" width="${(bw-2).toFixed(1)}" height="${(y(0)-y(p)).toFixed(1)}" rx="2" fill="${CH_C[k]}"/>`))}
   return`<div class="chart">${head}<svg viewBox="0 0 ${W} ${H}" width="100%">${g}</svg>${leg}</div>`}
 /* ---- navigation ---- */
-function openPrac(tab,i){PR={mode:i==null?"list":(tab==="w"?"wr":"rd"),tab:tab||PR.tab,i:i||0,step:1};if(PR.mode==="wr")PR.step=wStep(PR.i);go("prac")}
+function openPrac(tab,i){PR={mode:i==null?"list":(String(tab).startsWith("w")?"wr":"rd"),tab:tab||PR.tab,i:i||0,step:1};if(PR.mode==="wr")PR.step=wStep(PR.i);go("prac")}
 function wStep(i){const s=S.wp[WR[i].id]||{};return s.res?4:s.f?3:s.r?2:1}
 function renderPrac(){clearInterval(prTimer);const B=$("prBody");B.innerHTML="";B.scrollTop=0;
   $("prBack").onclick=()=>{if(PR.mode==="list")go("explore");else{PR.mode="list";renderPrac()}};
   if(PR.mode==="wr")return renderWr();if(PR.mode==="rd")return renderRd();
   $("prTitle").textContent="IELTS Practice";
-  const tabs=document.createElement("div");tabs.className="tabs2";tabs.innerHTML=`<button data-t="w" aria-pressed="${PR.tab==="w"}">✍️ Writing</button>${RD_ON?`<button data-t="r" aria-pressed="${PR.tab==="r"}">📖 Reading</button>`:""}`;
+  const tabs=document.createElement("div");tabs.className="tabs2";tabs.innerHTML=`<button data-t="w2" aria-pressed="${PR.tab==="w2"}">✍️ Task 2 · Essays</button><button data-t="w1" aria-pressed="${PR.tab==="w1"}">📊 Task 1 · Charts</button>${RD_ON?`<button data-t="r" aria-pressed="${PR.tab==="r"}">📖 Reading</button>`:""}`;
   tabs.querySelectorAll("button").forEach(b=>b.onclick=()=>{PR.tab=b.dataset.t;renderPrac()});B.append(tabs);
   const L=document.createElement("div");L.className="arts";B.append(L);
-  if(PR.tab==="w"){L.innerHTML=`<p class="note">Each article: read a band 7.5 model → fill its key phrases → write your own → AI check. Odd numbers are Task 2 essays, even numbers are Task 1 charts.</p>`+WR.map((a,i)=>{const s=S.wp[a.id]||{},open=wOpen(i),done=wDone(i),stp=wStep(i);
-      return`<button class="art${open?"":" lock"}${!done&&open?" cur":""}" data-i="${i}"><span class="ai">${done?"✅":open?(stp>1?"✏️":"🆕"):"🔒"}</span><span class="at"><b>Article ${i+1}</b><span>Task ${a.t} · ${esc(a.ty)} · ${esc(a.tp)}</span>${!done&&open&&stp>1?`<span class="steps4">${[1,2,3,4].map(k=>`<i class="${k<stp?"on":""}"></i>`).join("")}</span>`:""}</span><span class="as">${s.res?`<b>${s.res.ov}</b>band`:open?(stp>1?"Continue →":"Start →"):""}</span></button>`}).join("")}
+  if(PR.tab==="w"||PR.tab==="w2"||PR.tab==="w1"){const T=PR.tab==="w1"?1:2;L.innerHTML=`<p class="note">${T===2?"Task 2 essays (40 min, 250+ words).":"Task 1 charts (20 min, 150+ words)."} Each article: read a band 7.5 model → fill its key phrases → write your own → AI check.</p>`+WR.map((a,i)=>{if(a.t!==T)return"";const s=S.wp[a.id]||{},open=wOpen(i),done=wDone(i),stp=wStep(i);
+      return`<button class="art${open?"":" lock"}${!done&&open?" cur":""}" data-i="${i}"><span class="ai">${done?"✅":open?(stp>1?"✏️":"🆕"):"🔒"}</span><span class="at"><b>Article ${wNum(i)}</b><span>${esc(a.ty)} · ${esc(a.tp)}</span>${!done&&open&&stp>1?`<span class="steps4">${[1,2,3,4].map(k=>`<i class="${k<stp?"on":""}"></i>`).join("")}</span>`:""}</span><span class="as">${s.res?`<b>${s.res.ov}</b>band`:open?(stp>1?"Continue →":"Start →"):""}</span></button>`}).join("")}
   else{const n=Math.max(1,(S.rp||[]).filter(x=>x&&x.sc!=null).length+1),cnt=Math.min(n+1,999);
     L.innerHTML=`<p class="note">Academic passages written for you by AI, with gap-fill questions like the real test. Answers must be copied exactly from the passage, so spelling counts.</p>`+Array.from({length:cnt},(_,i)=>{const r=S.rp[i],open=rOpen(i),done=rDone(i);
       return`<button class="art${open?"":" lock"}${!done&&open?" cur":""}" data-i="${i}"><span class="ai">${done?"✅":open?"📖":"🔒"}</span><span class="at"><b>Article ${i+1}</b><span>${esc(r?.data?.title||RD_TOP[i%10])} · ${RD_QT[i%4]}</span></span><span class="as">${done?`<b class="${r.sc/r.n>=.75?"v":"w"}">${r.sc}/${r.n}</b>${r.sc/r.n<.75?"Retry ↻":esc(fmtSecs(r.secs))}`:open?"Start →":""}</span></button>`}).join("")}
-  L.querySelectorAll(".art").forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(b.classList.contains("lock")){sfx("again");toast("Finish Article "+i+" first");return}
-    PR.mode=PR.tab==="w"?"wr":"rd";PR.i=i;PR.step=PR.mode==="wr"?wStep(i):1;renderPrac()})}
+  L.querySelectorAll(".art").forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(b.classList.contains("lock")){sfx("again");toast("Finish the article before first");return}
+    PR.mode=PR.tab.startsWith("w")?"wr":"rd";PR.i=i;PR.step=PR.mode==="wr"?wStep(i):1;renderPrac()})}
 const fmtSecs=s=>s?Math.floor(s/60)+":"+String(s%60).padStart(2,"0"):"";
 /* ---- Writing article ---- */
-function renderWr(){const a=WR[PR.i],s=wpS(a.id),B=$("prBody"),P=wrParse(a);$("prTitle").textContent="Article "+(PR.i+1);
+function renderWr(){const a=WR[PR.i],s=wpS(a.id),B=$("prBody"),P=wrParse(a);$("prTitle").textContent=`Task ${a.t} · Article ${wNum(PR.i)}`;
   const top=document.createElement("div");top.className="wtop";
   top.innerHTML=`<div class="note">Task ${a.t} · ${esc(a.ty)} · ${esc(a.tp)}</div><div class="steps4 big">${["Read","Fill","Write","Check"].map((n,k)=>`<button class="${k+1<=PR.step?"on":""}${k+1===PR.step?" now":""}" data-s="${k+1}" ${k+1>wStep(PR.i)?"disabled":""}><i></i>${n}</button>`).join("")}</div>`;
   top.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{PR.step=+b.dataset.s;renderPrac()});B.append(top);
@@ -2109,10 +2110,10 @@ function renderWrResult(a,box){const s=wpS(a.id),r=s.res;if(!r){PR.step=3;return
     <div class="panel"><b>✅ Phrases from the model you used: ${r.used.length}/${wrParse(a).ph.length}</b>${r.used.length?`<div class="note">${r.used.map(esc).join(" · ")}</div>`:""}</div>
     ${r.tips.length?`<div class="panel"><b>How to reach band 7+</b>${r.tips.map(x=>`<div class="note">• ${esc(x)}</div>`).join("")}</div>`:""}
     ${r.imp?`<button class="ghost" id="wImp">Show band 7.5 version</button><div class="essay" id="wImpT" hidden>${r.imp.split(/\n+/).map(p=>`<p>${esc(p)}</p>`).join("")}</div>`:""}
-    <div class="trow"><button class="ghost" id="wRe" style="flex:1">✏️ Rewrite</button><button class="primary" id="wNx" style="flex:1">${PR.i<WR.length-1?"Next article →":"All articles"}</button></div>`;
+    <div class="trow"><button class="ghost" id="wRe" style="flex:1">✏️ Rewrite</button><button class="primary" id="wNx" style="flex:1">${wNext(PR.i)>=0?"Next article →":"All articles"}</button></div>`;
   if($("wImp"))$("wImp").onclick=e=>{$("wImpT").hidden=!$("wImpT").hidden;e.target.textContent=$("wImpT").hidden?"Show band 7.5 version":"Hide band 7.5 version"};
   $("wRe").onclick=()=>{PR.step=3;renderPrac();setTimeout(()=>$("wTxt")?.focus(),100)};
-  $("wNx").onclick=()=>{if(PR.i<WR.length-1){PR.i++;PR.step=wStep(PR.i)}else PR.mode="list";renderPrac()}}
+  $("wNx").onclick=()=>{const j=wNext(PR.i);if(j>=0){PR.i=j;PR.step=wStep(j)}else PR.mode="list";renderPrac()}}
 /* ---- Reading article ---- */
 const rnorm=t=>String(t||"").toLowerCase().replace(/[’‘]/g,"'").replace(/[^a-z0-9' -]/g," ").replace(/\s+/g," ").trim();
 const noArt=t=>t.replace(/^(the|a|an) /,"");
@@ -2159,10 +2160,11 @@ function showEv(x){const psg=$("psg");psg.querySelectorAll("mark").forEach(m=>m.
   else{const aE=esc(x.a),re=new RegExp(aE.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"i");p.innerHTML=html.replace(re,m=>`<mark>${m}</mark>`)}
   p.scrollIntoView({behavior:RM?"auto":"smooth",block:"center"})}
 function practiceEl(){const el=document.createElement("div");el.className="pracbox";
-  const wi=Math.max(0,WR.findIndex((_,i)=>!wDone(i))),ri=(S.rp||[]).filter(x=>x&&x.sc!=null).length,wd=WR.filter((_,i)=>wDone(i)).length;
+  const nx=T=>{const i=WR.findIndex((a,i)=>a.t===T&&!wDone(i));return i<0?"All done 🎉":"Article "+wNum(i)+" next"},dn=T=>WR.filter((a,i)=>a.t===T&&wDone(i)).length,ri=(S.rp||[]).filter(x=>x&&x.sc!=null).length,wd=WR.filter((_,i)=>wDone(i)).length;
   el.innerHTML=`<h3 class="sech" style="margin:0">IELTS Practice</h3><div class="prc2">
-    <button class="prc" data-t="w" style="--g1:#6b3fa0;--g2:#2f3f8f"><span class="e">✍️</span><b>Writing</b><span>${wd}/20 done · Article ${wi+1} next</span></button>
-    ${RD_ON?`<button class="prc" data-t="r" style="--g1:#1f6f6a;--g2:#1d3d52"><span class="e">📖</span><b>Reading</b><span>${ri} done · Article ${ri+1} next</span></button>`:`<div class="prc soon"><span class="e">📖</span><b>Reading</b><span>Coming soon</span></div>`}</div>`;
+    <button class="prc" data-t="w2" style="--g1:#6b3fa0;--g2:#2f3f8f"><span class="e">✍️</span><b>Task 2 · Essays</b><span>${dn(2)}/10 done · ${nx(2)}</span></button>
+    <button class="prc" data-t="w1" style="--g1:#8a4a2f;--g2:#3f2214"><span class="e">📊</span><b>Task 1 · Charts</b><span>${dn(1)}/10 done · ${nx(1)}</span></button>
+    ${RD_ON?`<button class="prc" data-t="r" style="--g1:#1f6f6a;--g2:#1d3d52"><span class="e">📖</span><b>Reading</b><span>${ri} done · Article ${ri+1} next</span></button>`:`<div class="prc soon" style="grid-column:1/-1;flex-direction:row;align-items:center;gap:8px"><span class="e" style="font-size:20px">📖</span><b>Reading</b><span>Coming soon</span></div>`}</div>`;
   el.querySelectorAll("button.prc").forEach(b=>b.onclick=()=>{PR={mode:"list",tab:b.dataset.t,i:0,step:1};go("prac")});return el}
 
 /* ===== Streak calendar: one dot per day you practised ===== */
