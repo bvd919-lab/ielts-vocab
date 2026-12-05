@@ -1611,7 +1611,7 @@ const BASE=DECKS.flatMap(d=>d.w.map(a=>mk(a,d.id)));
 
 /* ---------- state ---------- */
 const KEY="vividvocab-v1";
-const DEFAULTS=()=>({st:{},saved:[],fav:[],mine:[],extra:{},known:[],udecks:[],ach:{},log:[],xp:0,streak:0,last:"",day:"",today:0,total:0,goalHit:0,goal:12,days:{},pet:{},wp:{},rp:[],plan:"heavy",exam:"2027-04-17",target:"7.5",pd:{},cam:{"11-1":1,"12-1":1,"13-1":1,"14-1":1,"15-1":1},
+const DEFAULTS=()=>({st:{},saved:[],fav:[],mine:[],extra:{},known:[],udecks:[],ach:{},log:[],xp:0,streak:0,last:"",day:"",today:0,total:0,goalHit:0,goal:12,days:{},l2:"th",my:{},pet:{},wp:{},rp:[],plan:"heavy",exam:"2027-04-17",target:"7.5",pd:{},cam:{"11-1":1,"12-1":1,"13-1":1,"14-1":1,"15-1":1},
   filter:"all",mix:"some",sound:true,accent:"us",interests:"",qtypes:{cloze:1,syn:1,def:1,img:1,spell:1},matchBest:0});
 let S=DEFAULTS();
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s==="object")S=Object.assign(S,s)}catch(e){}
@@ -2193,6 +2193,26 @@ function renderCal(){const box=$("calBox");if(!box)return;const r=streakRuns(),y
     ${S.streak?`<div class="panel"><b>${S.last===todayStr?"Today counts ✓":"Practise today to keep your 🔥 "+S.streak+"-day streak"}</b><span class="note">Review at least one card a day to keep the streak going.</span></div>`:""}`;
   $("calP").onclick=()=>{calM.setMonth(calM.getMonth()-1);renderCal()};$("calN").onclick=()=>{calM.setMonth(calM.getMonth()+1);renderCal()}}
 
+/* ===== Second language: Thai (built in) or Burmese (translated by AI on demand, cached per word) ===== */
+const L2N={th:{n:"Thai · ไทย",b:"TH"},my:{n:"Burmese · မြန်မာ",b:"MY"}};
+function L2(c,f){if(S.l2!=="my")return c[f]||"";const m=S.my[c.w];if(m&&m[f]!=null)return m[f];myQueue(c);return f==="th"?"…":""}
+let myBusy=false,myFail=0,myWant=new Map();
+function myQueue(c){if(!c||S.my[c.w])return;myWant.set(c.w,c);clearTimeout(myQueue.t);myQueue.t=setTimeout(myFetch,120)}
+async function myFetch(){if(myBusy||Date.now()-myFail<3e4||!myWant.size)return;const sample=getSampleSafe();if(!sample){myWant.clear();toast("Burmese needs the AI key (Profile > AI settings)");return}
+  myBusy=true;const extra=(queue||[]).filter(x=>!S.my[x.w]).slice(0,8);extra.forEach(x=>myWant.set(x.w,x));
+  const batch=[...myWant.values()].slice(0,12);batch.forEach(x=>myWant.delete(x.w));
+  const prompt=`Translate these English vocabulary cards into natural, everyday Burmese (Myanmar language, Unicode, not Zawgyi) for a Burmese speaker preparing for IELTS.
+${batch.map(x=>`${x.w} | ${x.pos||""} | definition: ${x.def||""}${x.ex?" | example: "+x.ex:""}`).join("\n")}
+Reply with a JSON array only, one object per word in the same order:
+{"word":"the English word exactly","th":"short Burmese meaning (1-5 words), the closest Burmese word for this sense","dth":"natural Burmese translation of the English definition, then the closest Burmese word in brackets","exth":"natural Burmese translation of the example sentence, or empty if no example"}`;
+  try{const arr=await sample.json(prompt,{modelTier:"quick"});
+    (Array.isArray(arr)?arr:[]).forEach(r=>{const w=String(r?.word||"").trim().toLowerCase(),src=batch.find(x=>x.w.toLowerCase()===w);if(!src||!r.th)return;
+      S.my[src.w]={th:String(r.th).slice(0,80),dth:String(r.dth||"").slice(0,320),exth:String(r.exth||"").slice(0,320)}});save();
+    if(cur&&S.my[cur.w])l2Refresh(cur)}
+  catch(e){myFail=Date.now()}finally{myBusy=false;if(myWant.size)setTimeout(myFetch,300)}}
+function l2Refresh(c){try{renderDef(c);$("bExTh").textContent=L2(c,"exth");$("thEx").hidden=!L2(c,"exth");
+  const q=$("qDef");if(q&&!q.hidden&&q.dataset.l2)q.innerHTML=q.dataset.l2==="def"?`${esc(c.def)}<small>${esc(L2(c,"th"))}</small>`:`${esc(L2(c,"th"))}<small>Tap 🔊 above to hear it again</small>`}catch(e){}}
+
 function petTick(kind){const p=pet(),d=dayRec();
   if(kind==="new"){p.food++;if(d.nw%10===0)p.en=Math.min(5,p.en+1)}
   if(kind==="review"){p.rc=(p.rc||0)+1;if(p.rc%5===0)p.food++}
@@ -2309,7 +2329,7 @@ function status(c){const s=S.st[c.w];if(!s)return"new";if(s.re&&s.b===0)return"r
 function isLearningSt(c){const s=status(c);return s==="learning"||s==="relearning"}
 /* definition: English learner-dictionary sentence; TH = full Thai translation of it + the closest Thai word */
 function renderDef(c){const th=!!S.defTh,b=$("defLang");
-  $("bDef").textContent=th?(c.dth||c.th||"—"):(c.def||c.th||"—");b.textContent=th?"EN":"TH";b.setAttribute("aria-pressed",th)}
+  const my=S.l2==="my",tr=my?(L2(c,"dth")||L2(c,"th")):(c.dth||c.th);$("bDef").textContent=th?(tr||"—"):(c.def||tr||"—");b.textContent=th?"EN":L2N[S.l2||"th"].b;b.setAttribute("aria-pressed",th)}
 function sceneHTML(theme,em){
   const t=THEMES[theme]||THEMES.day;
   let h=`<div class="sc${t.flat?" flat":""}" style="--s1:${t.s[0]};--s2:${t.s[1]};--g1:${t.g[0]};--g2:${t.g[1]}">`;
@@ -2380,10 +2400,10 @@ function show(c,type){cur=c;ctype=type||pickType(c);answered=false;checkCtl?.abo
   renderDef(c);
   const stem=c.w.split(" ")[0],s=stem.length>4?stem.slice(0,-2):stem;
   const re=new RegExp("(\\b"+s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"[\\w'-]*)","i");
-  $("bEx").innerHTML=esc(c.ex||"").replace(re,"<b>$1</b>");$("bExTh").textContent=c.exth||"";$("bEx").parentElement.hidden=!c.ex;
+  $("bEx").innerHTML=esc(c.ex||"").replace(re,"<b>$1</b>");$("bExTh").textContent=L2(c,"exth");$("bEx").parentElement.hidden=!c.ex;
   if(!c.ex||!c.dth)enrichSoon(c);
   $("thEx").setAttribute("aria-pressed","false");$("bExTh").hidden=true;
-  $("thEx").hidden=!c.exth;
+  $("thEx").hidden=!L2(c,"exth");
   $("saveBtn").setAttribute("aria-pressed",S.saved.includes(c.w));
   const f=S.fav.includes(c.w);$("favBtn").setAttribute("aria-pressed",f);$("favBtn").textContent=f?"♥":"♡";
   $("i1").textContent="Back in "+fmtInt(INT[okBox(c)]);
@@ -2415,8 +2435,8 @@ function renderQuiz(c){qtype=pickQType(c);answer=qtype==="syn"?c.syn:c.w;
   $("fWord").textContent=!hide?c.w.toUpperCase():qtype==="spell"?c.w.replace(/[a-z]/gi,"_ ").trim():"? ? ?";
   $("fPronBox").hidden=hide;$("qImg").hidden=qtype!=="img";$("qDef").hidden=!(qtype==="def"||qtype==="spell"||qtype==="cloze");
   if(qtype==="img")$("qImg").innerHTML=sceneHTML(c.t,c.e);
-  if(qtype==="def")$("qDef").innerHTML=`${esc(c.def)}<small>${esc(c.th)}</small>`;
-  if(qtype==="spell")$("qDef").innerHTML=`${esc(c.th)}<small>Tap 🔊 above to hear it again</small>`;
+  $("qDef").dataset.l2=qtype;if(qtype==="def")$("qDef").innerHTML=`${esc(c.def)}<small>${esc(L2(c,"th"))}</small>`;
+  if(qtype==="spell")$("qDef").innerHTML=`${esc(L2(c,"th"))}<small>Tap 🔊 above to hear it again</small>`;
   $("qText").textContent=QT[qtype];$("qMic").hidden=!SR||qtype==="spell";
   const box=$("choices");box.innerHTML="";box.hidden=qtype==="spell";$("spell").hidden=qtype!=="spell";
   if(qtype==="spell"){const i=$("spIn");i.value="";i.className="";i.disabled=false;setTimeout(()=>speak(c.w,null,true),350);return}
@@ -2574,8 +2594,8 @@ function renderResult(r,a,c){const s=Math.max(0,Math.min(100,Math.round(Number(r
   S.writes=(S.writes||0)+1;if(s===100)S.perfect=1;save();checkAch()}
 function selfCheck(c){
   $("result").innerHTML=`<p class="note" style="margin:0">${NOAI} Meanwhile, compare your answer with the example below, then swipe the card.</p>
-    <div><div class="lab">Meaning</div><div class="fix"><span>${esc(c.th)} — ${esc(c.def)}</span></div></div>
-    <div><div class="lab">Example sentence</div><div class="fix"><span>${esc(c.ex)}<span class="thtxt">${esc(c.exth)}</span></span></div></div>`;
+    <div><div class="lab">Meaning</div><div class="fix"><span>${esc(L2(c,"th"))} — ${esc(c.def)}</span></div></div>
+    <div><div class="lab">Example sentence</div><div class="fix"><span>${esc(c.ex)}<span class="thtxt">${esc(L2(c,"exth"))}</span></span></div></div>`;
   $("checkBtn").disabled=false}
 $("checkBtn").onclick=check;
 $("ans").addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.metaKey||e.ctrlKey)){e.preventDefault();check()}});
@@ -2697,6 +2717,7 @@ function renderProfile(){const P=$("profile");const _l=LV(),lvl=_l.L,into=_l.int
       <span class="note">Sentence and meaning tasks only appear for words you've seen before</span>
       <h3>Quiz types</h3>
       <div class="tg">${[["cloze","Fill the blank"],["syn","Closest word"],["def","Word from meaning"],["img","Word from picture"],["spell","Listen & spell"]].map(([k,n])=>`<label><input type="checkbox" id="qt-${k}" data-k="${k}"${S.qtypes[k]?" checked":""}>${n}</label>`).join("")}</div>
+      <div class="rowb"><h3>Second language</h3><select id="l2Sel" aria-label="Second language">${Object.entries(L2N).map(([k,v])=>`<option value="${k}"${(S.l2||"th")===k?" selected":""}>${v.n}</option>`).join("")}</select></div>
       <div class="rowb"><h3>Sound effects</h3><select id="sndSel" aria-label="Sound effects"><option value="1"${S.sound!==false?" selected":""}>On</option><option value="0"${S.sound===false?" selected":""}>Off</option></select></div>
       <div class="rowb"><h3>Voice accent</h3><select id="accSel" aria-label="Accent"><option value="us"${S.accent==="us"?" selected":""}>American 🇺🇸</option><option value="uk"${S.accent==="uk"?" selected":""}>British 🇬🇧</option></select></div>${HAS_TTS?"":`<span class="note">No text-to-speech here: 🔊 opens Cambridge Dictionary instead, and the listening quiz is skipped.</span>`}</div>
     <div class="panel"><h3>Your interests</h3><span class="note">Used to pick words for Made for You, e.g. movies, football, cooking</span>
@@ -2717,6 +2738,7 @@ function renderProfile(){const P=$("profile");const _l=LV(),lvl=_l.L,into=_l.int
   $("goalSel").onchange=e=>{S.goal=+e.target.value;save();header()};
   $("mixSel").onchange=e=>{S.mix=e.target.value;save()};
   $("sndSel").onchange=e=>{S.sound=e.target.value==="1";save();sfx("ok")};
+  $("l2Sel").onchange=e=>{S.l2=e.target.value;save();sfx("ok");if(S.l2==="my"&&!getSampleSafe())toast("Burmese needs the AI key (AI settings below)");else toast(S.l2==="my"?"Meanings will show in Burmese":"Meanings will show in Thai");if(cur)l2Refresh(cur)};
   $("accSel").onchange=e=>{S.accent=e.target.value;save();speak("Hello, let's learn some new words.",null,true)};
   P.querySelectorAll(".tg input").forEach(i=>i.onchange=()=>{S.qtypes[i.dataset.k]=i.checked?1:0;
     if(!Object.values(S.qtypes).some(Boolean)){S.qtypes[i.dataset.k]=1;i.checked=true;toast("Keep at least one quiz type on")}save()});
@@ -2895,7 +2917,7 @@ function refreshBack(c){if(c!==cur)return;
   $("sayEx").onclick=e=>{e.stopPropagation();speak(c.ex||c.w)};
   const stem=c.w.split(" ")[0],s2=stem.length>4?stem.slice(0,-2):stem;
   const re=new RegExp("(\\b"+s2.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"[\\w'-]*)","i");
-  $("bEx").innerHTML=esc(c.ex).replace(re,"<b>$1</b>");$("bExTh").textContent=c.exth||"";$("bEx").parentElement.hidden=false;$("thEx").hidden=!c.exth}
+  $("bEx").innerHTML=esc(c.ex).replace(re,"<b>$1</b>");$("bExTh").textContent=L2(c,"exth");$("bEx").parentElement.hidden=false;$("thEx").hidden=!L2(c,"exth")}
 
 /* ---------- overall progress: one total, split by level ---------- */
 const isLearned=c=>{const s=status(c);return s==="familiar"||s==="confident"};
