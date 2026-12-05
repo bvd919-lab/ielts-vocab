@@ -275,6 +275,25 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 .tabs2.small button{padding:5px 11px;font-size:12.5px}
 .tabs2 button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
 .wgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.planbar{display:flex;align-items:center;gap:10px;background:var(--surface);border-radius:16px;padding:7px 12px;text-align:left;width:100%;flex:none}
+.pb-ring{--p:0;width:40px;height:40px;border-radius:50%;background:conic-gradient(var(--confident) calc(var(--p)*1%),var(--surface-3) 0);display:grid;place-items:center;flex:none;transition:--p .6s}
+.pb-ring b{width:31px;height:31px;border-radius:50%;background:var(--surface);display:grid;place-items:center;font:800 11px var(--display)}
+.pb-ring.big{width:64px;height:64px}.pb-ring.big b{width:50px;height:50px;font-size:15px;background:#2c3550;color:#fff}
+.pb-t{flex:1;min-width:0;display:flex;flex-direction:column}.pb-t b{font:700 14px var(--display)}.pb-t span{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pb-x{text-align:center;font-size:10.5px;color:var(--muted);display:flex;flex-direction:column;line-height:1.1}.pb-x b{font:800 17px var(--display);color:var(--fg)}
+.planbox{display:flex;flex-direction:column;gap:12px}
+.pl-hero{display:flex;justify-content:space-between;align-items:center;gap:12px;background:linear-gradient(135deg,#2f5d8a,#3b2a6b);border-radius:18px;padding:14px}
+.pl-hero .note{color:rgba(255,255,255,.78)}.pl-big{font:800 24px var(--display);color:#fff}
+.pl-list{display:flex;flex-direction:column;gap:6px}
+.pl-row{display:flex;align-items:center;gap:10px;background:var(--surface-2);border-radius:14px;padding:10px 12px;text-align:left;width:100%;color:var(--fg)}
+.pl-row.pl-done{opacity:.62}.pl-row.pl-done .pl-t b{text-decoration:line-through}
+.pl-ck{width:22px;height:22px;border-radius:7px;border:2px solid var(--surface-3);display:grid;place-items:center;flex:none;font:800 13px var(--display);color:#0f2a1a}
+.pl-row.pl-done .pl-ck{background:var(--confident);border-color:var(--confident)}
+.pl-ic{font-size:20px;flex:none}.pl-t{display:flex;flex-direction:column;min-width:0}.pl-t b{font:700 14px var(--display)}.pl-t span{font-size:12px;color:var(--muted)}
+.camgrid{display:grid;grid-template-columns:36px repeat(4,1fr);gap:5px;align-items:center}
+.cam{height:28px;border-radius:8px;background:var(--surface-3);font:800 13px var(--display);color:#0f2a1a}.cam.on{background:var(--confident)}
+#plExam,#plTarget,#plPlan{background:var(--surface-2);color:var(--fg);border:0;border-radius:10px;padding:6px 8px;font:inherit;max-width:62%}
+
 .dkhead{margin-top:14px}.dkhead h3{margin:0}
 .wt{position:relative;overflow:hidden;background:var(--surface);border-radius:14px;min-height:62px;padding:8px 6px;display:grid;place-items:center;text-align:center;font:700 12px var(--display);letter-spacing:.03em;text-transform:uppercase;word-break:break-word;line-height:1.25}
 .wt i{position:absolute;inset:0;display:grid;place-items:center;font-size:40px;opacity:.16;font-style:normal}
@@ -399,6 +418,7 @@ button:active:not(:disabled):not(.choice){transform:scale(.95)}
 
   <!-- REVIEW -->
   <section class="view" id="v-review">
+    <button class="planbar" id="planBar" aria-label="Today's plan"></button>
     <div class="stage" id="stage">
       <div class="swipe" id="swipe">
         <span class="sl ok" id="okL">Got it ✓</span>
@@ -1255,7 +1275,134 @@ on the other hand|phr|B1|ในอีกแง่หนึ่ง|Used to show an
 by and large|idm|C1|โดยรวม|Generally; on the whole|mostly
 make a concerted effort|idm|C1|ร่วมกันพยายามอย่างจริงจัง|To try very hard in a planned, determined way (often together)|work together
 trial and error|idm|B2|การลองผิดลองถูก|Learning by trying and making mistakes|experimentation
-in no time|idm|B2|ในเวลาไม่นาน|Very quickly or soon|quickly`;
+in no time|idm|B2|ในเวลาไม่นาน|Very quickly or soon|quickly
+#i-listen|🎧 Listening · Hard words|Tricky words from IELTS Listening topics (Sections 1–4) · spelling matters|room|🎧,📝,🎓,🔬,🏛️,🗺️|#2f5d8a,#14263d
+reimburse|v|C1|คืนเงินที่จ่ายไป, ชดใช้ค่าใช้จ่าย|To pay back money that someone has spent for you or lost|repay
+refundable|adj|B2|ขอเงินคืนได้|Able to be paid back to the customer|returnable
+instalment|n|C1|เงินงวด (การผ่อนจ่าย)|One of several regular payments that together make up a total amount (US spelling: installment)|payment
+surcharge|n|C1|ค่าธรรมเนียมเพิ่มเติม|An extra amount of money that you must pay in addition to the usual price|extra charge
+concession|n|C1|ส่วนลดพิเศษ (สำหรับนักเรียน ผู้สูงอายุ ฯลฯ)|A reduction in price for a particular group of people, such as students or older people|discount
+complimentary|adj|C1|ฟรี (ให้เป็นบริการ)|Given free of charge, especially by a hotel, airline or organisation|free
+questionnaire|n|B2|แบบสอบถาม|A written list of questions used to collect information from people (spelling: double n)|survey form
+vacancy|n|B2|ตำแหน่งงานว่าง, ห้องว่าง|A job that is available, or a room in a hotel that is not being used|opening
+venue|n|B2|สถานที่จัดงาน|The place where an event such as a concert, meeting or sports match happens|location
+catering|n|C1|การจัดเลี้ยง บริการอาหาร|The work of providing food and drinks for events or organisations|food service
+marquee|n|C2|เต็นท์ขนาดใหญ่สำหรับจัดงาน|A very large tent used for outdoor events such as weddings and festivals|large tent
+refreshments|n|B2|ของว่างและเครื่องดื่ม|Small amounts of food and drink provided at a meeting or event|snacks
+brochure|n|B2|แผ่นพับ, โบรชัวร์|A thin magazine with pictures that gives information about a product or service|leaflet
+prospectus|n|C1|หนังสือแนะนำสถาบัน/หลักสูตร|A document that gives details about a school, college or university and its courses|guide
+enrolment|n|C1|การลงทะเบียนเรียน|The act of officially joining a course or school (US spelling: enrollment)|registration
+supervisor|n|B2|ผู้ควบคุมดูแล, อาจารย์ที่ปรึกษา|A person who is in charge of a student's research or of other workers|adviser
+extension|n|B2|การขยายเวลา (ส่งงาน)|Extra time that you are allowed for finishing something|more time
+bibliography|n|C1|บรรณานุกรม|A list of the books and articles used to write a piece of academic work|reference list
+orientation|n|C1|การปฐมนิเทศ|Training and information given to people starting a new course or job|induction
+placement|n|C1|การฝึกงาน (ที่จัดโดยสถาบัน)|A job that a student does for a short time to gain experience|work experience
+physiotherapy|n|C1|กายภาพบำบัด|Treatment of injuries using exercise, massage and heat|physical therapy
+council|n|B2|สภาท้องถิ่น, เทศบาล|A group of people elected to manage a town, city or area|local government
+recreation|n|C1|นันทนาการ|Activities that people do for enjoyment when they are not working|leisure
+pavilion|n|C1|ศาลา, อาคารในสวนหรือสนามกีฬา|A building in a park or next to a sports ground, used for changing clothes or watching|clubhouse
+allotment|n|C2|แปลงดินเช่าสำหรับปลูกผัก|A small piece of land that people rent to grow vegetables and flowers|garden plot
+roundabout|n|B2|วงเวียน|A circular area where several roads meet and traffic goes around in one direction|traffic circle
+junction|n|B2|ทางแยก|A place where roads or railway lines meet or cross|intersection
+cloakroom|n|C1|ห้องฝากเสื้อโค้ทและสัมภาระ|A room in a public building where you can leave coats and bags|coat check
+mezzanine|n|C2|ชั้นลอย|A floor between two main floors of a building|intermediate floor
+corridor|n|B2|ทางเดินภายในอาคาร|A long narrow passage inside a building with doors to rooms on each side|hallway
+annexe|n|C2|อาคารส่วนต่อขยาย|An extra building that is joined to or near a larger main building|extension
+adjacent|adj|C1|อยู่ติดกัน|Next to or very near something else|next to
+diagonally|adv|C1|ในแนวทแยง|In a straight line at an angle, from one corner to the opposite corner|at an angle
+archaeological|adj|C1|ทางโบราณคดี|Connected with the study of ancient people by examining objects and buildings they left|ancient-history
+methodology|n|C1|ระเบียบวิธีวิจัย|The set of methods used for doing a particular piece of research|approach
+findings|n|B2|ผลการศึกษา, สิ่งที่ค้นพบ|The information discovered as the result of research|results
+literature review|n|C1|การทบทวนวรรณกรรม|A summary of what has already been written about a research topic|background reading
+correlation|n|C1|ความสัมพันธ์ (ระหว่างสองสิ่ง)|A connection between two things in which one changes when the other does|relationship
+variable|n|C1|ตัวแปร|A factor that can change and that may affect the result of an experiment|factor
+quantitative|adj|C1|เชิงปริมาณ|Connected with amounts or numbers rather than quality|numerical
+qualitative|adj|C1|เชิงคุณภาพ|Connected with how good something is or what it is like, rather than with numbers|descriptive
+replicate|v|C1|ทำซ้ำ (การทดลอง)|To repeat an experiment or study in exactly the same way to check the result|reproduce
+anomaly|n|C2|สิ่งผิดปกติ, ความผิดแปลก|Something that is different from what is normal or expected|irregularity
+discrepancy|n|C2|ความไม่สอดคล้อง, ความคลาดเคลื่อน|A difference between two things that should be the same|inconsistency
+compile|v|C1|รวบรวม (ข้อมูล)|To collect information from different places and arrange it in a list or report|gather
+sediment|n|C1|ตะกอน|Sand, stones and mud carried by water or wind and left somewhere|deposit
+irrigation|n|C1|การชลประทาน|Supplying water to land or crops through pipes or channels|watering
+fertiliser|n|B2|ปุ๋ย|A substance added to soil to help plants grow (US spelling: fertilizer)|plant food
+larva|n|C2|ตัวอ่อน (ของแมลง)|A young insect in the form of a worm, before it changes into an adult (plural: larvae)|grub
+pollination|n|C1|การผสมเกสร|The process of moving pollen from one flower to another so that seeds can form|fertilisation
+photosynthesis|n|C1|การสังเคราะห์ด้วยแสง|The process by which green plants use sunlight to make food from carbon dioxide and water|plant energy process
+organism|n|C1|สิ่งมีชีวิต|A living thing, especially a very small one|life form
+amphibian|n|C1|สัตว์สะเทินน้ำสะเทินบก|An animal such as a frog that can live both on land and in water|frog-like animal
+glacier|n|B2|ธารน้ำแข็ง|A very large mass of ice that moves slowly down a mountain or valley|ice sheet
+tide|n|B2|น้ำขึ้นน้ำลง|The regular rise and fall of the sea level, caused by the moon|ebb and flow
+estuary|n|C2|ปากแม่น้ำ|The wide part of a river where it flows into the sea|river mouth
+wetland|n|C1|พื้นที่ชุ่มน้ำ|An area of land that is very wet, such as a marsh or swamp|marsh
+turbine|n|C1|กังหัน|A machine with blades that turn to produce power from wind, water or steam|rotor
+insulation|n|C1|ฉนวน|Material used to stop heat, sound or electricity from passing through|lagging
+ventilation|n|C1|การระบายอากาศ|The system or process of letting fresh air into a room or building|airflow
+durable|adj|C1|ทนทาน|Able to last a long time without breaking or getting weaker|long-lasting
+friction|n|C1|แรงเสียดทาน|The force that slows things down when one surface rubs against another|resistance
+velocity|n|C1|ความเร็ว (มีทิศทาง)|The speed at which something moves in a particular direction|speed
+navigation|n|C1|การนำทาง|The skill or process of planning a route and finding your way|route-finding
+textile|n|C1|สิ่งทอ|Any type of cloth made by weaving or knitting|fabric
+merchant|n|C1|พ่อค้า (ค้าส่ง/ค้าต่างประเทศ)|A person who buys and sells goods in large quantities, especially with other countries|trader
+ceramics|n|C1|เครื่องเซรามิก|Pots and other objects made from clay that is heated until hard|pottery
+monarch|n|C1|พระมหากษัตริย์|A king or queen|sovereign
+cognitive|adj|C1|เกี่ยวกับการรับรู้และการคิด|Connected with thinking, learning and understanding|mental
+perception|n|C1|การรับรู้, มุมมอง|The way you notice or understand something using your senses or mind|awareness
+logistics|n|C1|การจัดการขนส่งและกระจายสินค้า|The organisation of moving goods, equipment or people from one place to another|supply chain management
+procurement|n|C2|การจัดซื้อจัดจ้าง|The process of buying supplies or services for an organisation|purchasing
+subsidy|n|C1|เงินอุดหนุน|Money given by a government to help pay for something and keep its price low|grant
+wholesale|adj|C1|ขายส่ง|Selling goods in large quantities to shops rather than to the public|bulk
+dehydration|n|C1|ภาวะขาดน้ำ|A harmful condition caused by losing too much water from the body|lack of water
+stamina|n|C1|ความอึด, พละกำลังที่ทนนาน|The physical or mental strength to keep doing something for a long time|endurance
+viable|adj|C1|ทำได้จริง, อยู่รอดได้|Able to work successfully or continue to exist|workable
+consolidate|v|C2|ทำให้มั่นคงขึ้น; รวมเข้าด้วยกัน|To make something stronger or more secure; to combine things into one|strengthen
+refurbish|v|C1|ปรับปรุงตกแต่งใหม่|To clean, repair and decorate a building or room so that it looks new|renovate
+utilities|n|C1|ค่าน้ำค่าไฟและบริการพื้นฐาน|Services such as gas, water and electricity that are supplied to homes|services
+lease|n|C1|สัญญาเช่า|A legal agreement to rent a building or land for a period of time|rental agreement
+sublet|v|C2|ให้เช่าช่วง|To rent to someone else a property that you are renting yourself|re-let
+overdraft|n|C1|การเบิกเงินเกินบัญชี|An amount of money that you owe a bank after taking out more than your account holds|debt
+invoice|n|C1|ใบแจ้งหนี้|A document that lists goods or services provided and how much must be paid|bill
+warranty|n|C1|การรับประกันสินค้า|A written promise that a company will repair or replace a product if it breaks|guarantee
+courier|n|C1|บริการส่งพัสดุด่วน, พนักงานส่งของ|A person or company that delivers documents and parcels|delivery service
+consignment|n|C2|สินค้าที่ส่งมาเป็นล็อต|A quantity of goods that are sent together to a person or place|shipment
+dispatch|v|C1|ส่ง (สินค้า/คน) ออกไป|To send something or someone somewhere for a particular purpose|send
+excess baggage|n|C1|สัมภาระน้ำหนักเกิน|Luggage that weighs more than the amount you are allowed to take on a plane|overweight luggage
+aisle|n|B2|ทางเดินระหว่างแถวที่นั่ง|A passage between rows of seats in a plane, theatre or church, or between shelves in a shop|gangway
+terminus|n|C2|สถานีปลายทาง|The station or stop at the end of a bus or train route|last stop
+season ticket|n|C1|ตั๋วรายเดือน/รายปี|A ticket that you can use many times during a fixed period|travel pass
+detour|n|C1|ทางเบี่ยง, การอ้อม|A longer route taken to avoid a problem or to visit a place|diversion
+footbridge|n|C1|สะพานคนข้าม|A narrow bridge for people walking, not for vehicles|pedestrian bridge
+quay|n|C2|ท่าเรือ (ที่จอดเทียบ)|A stone or metal platform beside water where boats load and unload|wharf
+observatory|n|C1|หอดูดาว|A building with a large telescope for studying the stars and planets|star station
+conservatory|n|C2|ห้องกระจก (ต่อจากบ้าน); โรงเรียนดนตรี|A glass room joined to a house; also a school of music|sunroom
+orchard|n|C1|สวนผลไม้|A piece of land where fruit trees are grown|fruit garden
+meadow|n|C1|ทุ่งหญ้า|A field covered with grass and wild flowers|grassland
+hedgerow|n|C2|แนวพุ่มไม้ริมทุ่ง|A line of bushes and small trees growing along the edge of a field or road|hedge
+undergrowth|n|C2|พุ่มไม้เตี้ยใต้ต้นไม้ใหญ่|Bushes and plants growing under the trees in a forest|brush
+canopy|n|C1|เรือนยอดไม้|The top layer of branches and leaves in a forest|tree cover
+plumage|n|C2|ขนนก (ทั้งตัว)|The feathers covering a bird's body|feathers
+venom|n|C1|พิษ (ของงู/แมงมุม)|Poison produced by some snakes, spiders and insects|poison
+plankton|n|C2|แพลงก์ตอน|Very small plants and animals that float in the sea and are food for fish|microscopic sea life
+algae|n|C1|สาหร่าย|Very simple plants that grow in water or on wet surfaces|seaweed
+seismic|adj|C2|เกี่ยวกับแผ่นดินไหว|Connected with earthquakes or movements of the earth|earthquake-related
+tectonic|adj|C2|เกี่ยวกับเปลือกโลก|Connected with the movement of the large plates that form the earth's surface|crustal
+humidity|n|C1|ความชื้นในอากาศ|The amount of water in the air|moisture
+precipitation|n|C2|ปริมาณน้ำฝน/หยาดน้ำฟ้า|Rain, snow or hail that falls to the ground|rainfall
+monsoon|n|C1|มรสุม|The season of heavy rain in South and Southeast Asia|rainy season
+altitude|n|C1|ระดับความสูงจากน้ำทะเล|The height of something above sea level|elevation
+hemisphere|n|C1|ซีกโลก|One half of the earth, especially north or south of the equator|half of the globe
+lever|n|C1|คาน, คันโยก|A bar that you push or pull to lift something heavy or operate a machine|handle
+pulley|n|C2|รอก|A wheel with a rope around it, used for lifting heavy things|hoist wheel
+axle|n|C2|เพลา (ล้อ)|A bar connecting a pair of wheels on a vehicle|shaft
+valve|n|C1|วาล์ว, ลิ้น|A device that controls the flow of liquid or gas through a pipe|tap
+filament|n|C2|ไส้หลอดไฟ, เส้นใยบางๆ|A very thin wire in a light bulb, or a very thin thread|thread
+specimen|n|C1|ตัวอย่าง (สำหรับศึกษา/ทดสอบ)|A single example of something, such as a plant or blood sample, used for scientific study|sample
+residue|n|C2|สารตกค้าง|A small amount of something that remains after most of it has gone|remains
+compost|n|C1|ปุ๋ยหมัก|Decayed plant material that is added to soil to help plants grow|organic fertiliser
+reservoir|n|C1|อ่างเก็บน้ำ|A large lake used to store water for a town or city|water store
+embankment|n|C2|คันดิน, เขื่อนริมน้ำ|A wall of earth or stone built to stop a river flooding or to carry a road|levee
+livestock|n|C1|ปศุสัตว์|Animals such as cows, sheep and pigs kept on a farm|farm animals
+poultry|n|C1|สัตว์ปีก (ไก่ เป็ด)|Chickens, ducks and other birds kept for eggs or meat|fowl
+yield|n|C1|ผลผลิต|The amount of crops or profit produced|output`;
 (function(){const POSF={n:"noun",v:"verb",adj:"adj.",adv:"adv.",phr:"phrase",idm:"idiom",conj:"conj."};
   const have=new Set(DECKS.flatMap(d=>d.w.map(a=>a[0])));let d=null;
   const hash=w=>{let h=0;for(const ch of w)h=(h*31+ch.charCodeAt(0))>>>0;return h};
@@ -1370,12 +1517,98 @@ const BASE=DECKS.flatMap(d=>d.w.map(a=>mk(a,d.id)));
 
 /* ---------- state ---------- */
 const KEY="vividvocab-v1";
-const DEFAULTS=()=>({st:{},saved:[],fav:[],mine:[],extra:{},known:[],udecks:[],ach:{},log:[],xp:0,streak:0,last:"",day:"",today:0,total:0,goalHit:0,goal:12,
+const DEFAULTS=()=>({st:{},saved:[],fav:[],mine:[],extra:{},known:[],udecks:[],ach:{},log:[],xp:0,streak:0,last:"",day:"",today:0,total:0,goalHit:0,goal:12,plan:"heavy",exam:"2027-04-17",target:"7.5",pd:{},cam:{"11-1":1,"12-1":1,"13-1":1,"14-1":1,"15-1":1},
   filter:"all",mix:"some",sound:true,accent:"us",interests:"",qtypes:{cloze:1,syn:1,def:1,img:1,spell:1},matchBest:0});
 let S=DEFAULTS();
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s==="object")S=Object.assign(S,s)}catch(e){}
 for(const[k,v]of Object.entries(DEFAULTS()))if(S[k]==null||typeof S[k]!==typeof v)S[k]=v;
-if(S.qtypes.cloze===undefined)S.qtypes.cloze=1;(()=>{const cap=Date.now()+3*864e5;for(const k in S.st){const t=S.st[k];if(t&&t.due>cap)t.due=cap}})();
+if(S.qtypes.cloze===undefined)S.qtypes.cloze=1;
+if(!S.planOn){S.planOn=1;S.filter="plan"}
+/* ===== Today's plan: daily goals, exam countdown, Cambridge test tracker ===== */
+const PLANS={light:{n:"Light",h:"~1 h a day",nw:10},medium:{n:"Medium",h:"~2 h a day",nw:15},heavy:{n:"Heavy",h:"~3 h a day",nw:20}};
+const LISTEN_DECK="i-listen";
+function planDay(){const d=new Date().getDay(),p=S.plan||"heavy";
+  if(d===0)return{kind:"Rest day",nw:Math.round(PLANS[p].nw/2),items:[["listen","🎧","Optional: 1 Listening part (10 min)","Easy day — reviews and a few new words only"]]};
+  if(d===6)return{kind:"Mock test day",nw:PLANS[p].nw,items:[
+    ["listen","🎧","Full Cambridge Listening test (40 min)","Then write every new word into your notes and 📷 Scan them in"],
+    ["read","📖","Full Cambridge Reading test (60 min)","Mark it, then check why each wrong answer was wrong"],
+    ["write","✍️","Writing Task 1 + Task 2, timed (60 min)","Send it for marking"],
+    ...(p==="heavy"?[["speak","🗣️","Speaking mock: Parts 1–3 (15 min, recorded)","Listen back and note mistakes"]]:[])]};
+  const W={1:"Task 2 (40 min)",2:"Task 1 (20 min)",3:"Task 2 (40 min)",4:"Task 1 (20 min)",5:"Rewrite this week's essay"}[d];
+  if(p==="light")return{kind:"Weekday",nw:10,items:[
+    ["listen","🎧","1 Listening part (10 min)","Section 3 or 4 for harder vocabulary"],
+    ...(d===2||d===4?[["read","📖","1 Reading passage (20 min)","Timed, then check mistakes"]]:[]),
+    ...(d===1||d===3?[["write","✍️","Writing "+W,"Short and focused is fine"]]:[])]};
+  if(p==="medium")return{kind:"Weekday",nw:15,items:[
+    ["listen","🎧","2 Listening parts (20 min)","Write down words you miss, check spelling"],
+    ["read","📖","1 Reading passage (20 min)","Timed, then check every mistake"],
+    ...(d%2===1?[["write","✍️","Writing "+W,""]]:[]),
+    ["speak","🗣️","Speaking 10 min: 1 Part 2 cue card aloud",""]]};
+  return{kind:"Weekday",nw:20,items:[
+    ["listen","🎧","1 full Listening test, 4 parts (40 min)","Check answers with the audioscript; copy new words"],
+    ["read","📖","1 Reading passage (20 min) + review mistakes",""],
+    ["write","✍️","Writing "+W,""],
+    ["speak","🗣️","Speaking 15 min: Part 2 cue card + Part 3, recorded",""]]}}
+const dayRec=()=>{if(!S.pd||S.pd.day!==todayStr)S.pd={day:todayStr,nw:0,ck:{},full:0};return S.pd};
+function newLeft(){return Math.max(0,planDay().nw-dayRec().nw)}
+function dueAll(){const now=Date.now();return uniq(all()).filter(c=>!S.known.includes(c.w)&&S.st[c.w]&&S.st[c.w].due<=now)}
+function planPool(){const a=uniq(all()).filter(c=>!S.known.includes(c.w)&&!S.st[c.w]),sh=x=>x.sort(()=>Math.random()-.5);
+  const L=sh(a.filter(c=>c.deck===LISTEN_DECK)),C=sh(a.filter(c=>c.deck==="cambridge")),
+    H=sh(a.filter(c=>c.deck!==LISTEN_DECK&&c.deck!=="cambridge"&&["B2","C1","C2"].includes(levelOf(c))));
+  const out=[];while(L.length||C.length){if(L.length)out.push(L.shift());if(L.length)out.push(L.shift());if(C.length)out.push(C.shift())}
+  return out.concat(H)}
+function planQueue(){const due=dueAll().sort((a,b)=>S.st[a.w].due-S.st[b.w].due),nw=planPool().slice(0,newLeft()),q=[];
+  // mix: two reviews, then one new word
+  while(due.length||nw.length){if(due.length)q.push(due.shift());if(due.length)q.push(due.shift());if(nw.length)q.push(nw.shift())}
+  return q}
+function planStats(){const r=dayRec(),p=planDay(),due=dueAll().length,items=p.items.length,ticked=p.items.filter(i=>r.ck[i[0]]).length;
+  const newDone=Math.min(r.nw,p.nw)>=p.nw,revDone=due===0;
+  return{p,due,newN:r.nw,newT:p.nw,newDone,revDone,items,ticked,all:(newDone?1:0)+(revDone?1:0)+ticked,tot:items+2}}
+function bumpNew(){dayRec().nw++;renderPlanBar();checkPlanDone()}
+function checkPlanDone(){const s=planStats(),r=dayRec();if(s.all>=s.tot&&!r.full){r.full=1;save();setTimeout(()=>{try{celebrate("🎯","Today's plan complete!","Every goal for today is done")}catch(e){}},400)}}
+function renderPlanBar(){const b=$("planBar");if(!b)return;const s=planStats(),days=examDays();
+  b.innerHTML=`<span class="pb-ring" style="--p:${s.all/s.tot*100}"><b>${s.all}/${s.tot}</b></span>
+    <span class="pb-t"><b>Today's plan</b><span>🆕 ${Math.min(s.newN,s.newT)}/${s.newT} new · 🔁 ${s.due} due · ✅ ${s.ticked}/${s.items} tasks</span></span>
+    <span class="pb-x">${days!=null?`<b>${days}</b>days`:""}</span>`}
+function examDays(){const t=Date.parse((S.exam||"")+"T09:00:00");return isNaN(t)?null:Math.max(0,Math.ceil((t-Date.now())/864e5))}
+const CAM_BOOKS=[11,12,13,14,15,16,17,18,19],camKey=(b,t)=>b+"-"+t;
+function openPlan(){const box=document.createElement("div");box.className="planbox";box.id="planBox";openSheet("Today's plan",box);renderPlan()}
+function renderPlan(){const box=$("planBox");if(!box)return;const s=planStats(),r=dayRec(),days=examDays(),p=S.plan||"heavy";
+  const learned=uniq(all()).filter(c=>S.st[c.w]).length,byExam=days!=null?learned+days*PLANS[p].nw:null;
+  const camDone=CAM_BOOKS.reduce((t,b)=>t+[1,2,3,4].filter(x=>S.cam[camKey(b,x)]).length,0),camLeft=CAM_BOOKS.length*4-camDone,weeks=days!=null?Math.max(1,days/7):null;
+  const row=(done,ic,t,sub,act)=>`<div class="pl-row${done?" pl-done":""}">${act||`<span class="pl-ck">${done?"✓":""}</span>`}<span class="pl-ic">${ic}</span><span class="pl-t"><b>${esc(t)}</b>${sub?`<span>${esc(sub)}</span>`:""}</span></div>`;
+  box.innerHTML=`<div class="pl-hero"><div><div class="note">IELTS Academic · target ${esc(S.target||"7.5")}</div><div class="pl-big">${days!=null?days+" days to go":"Set your exam date"}</div>
+      <div class="note">${s.p.kind} · ${PLANS[p].n} plan (${PLANS[p].h})</div></div><span class="pb-ring big" style="--p:${s.all/s.tot*100}"><b>${s.all}/${s.tot}</b></span></div>
+    <h3 class="sech">Today</h3>
+    <div class="pl-list">
+      ${row(s.newDone,"🆕",`Learn ${s.newT} new words (${Math.min(s.newN,s.newT)}/${s.newT})`,"Mostly 🎧 Listening hard words + your Cambridge notes")}
+      ${row(s.revDone,"🔁",s.due?`Finish your reviews (${s.due} due)`:"All reviews done","Words come back every 1–3 days")}
+      ${s.p.items.map(([k,ic,t,sub])=>`<button class="pl-row tick${r.ck[k]?" pl-done":""}" data-k="${k}"><span class="pl-ck">${r.ck[k]?"✓":""}</span><span class="pl-ic">${ic}</span><span class="pl-t"><b>${esc(t)}</b>${sub?`<span>${esc(sub)}</span>`:""}</span></button>`).join("")}
+    </div>
+    <button class="primary" id="plGo">${s.newDone&&s.revDone?"Practise more words":"Start today's words"}</button>
+    <h3 class="sech">Where you need to be</h3>
+    <div class="panel">
+      <div class="rowb"><span>📚 Words learned</span><b>${learned}${byExam?` → ~${byExam} by exam day`:""}</b></div>
+      <div class="rowb"><span>📘 Cambridge tests done</span><b>${camDone}/${CAM_BOOKS.length*4}</b></div>
+      ${weeks?`<div class="note">To finish books 11–19 before the exam: about <b>${Math.ceil(camLeft/weeks*10)/10}</b> tests a week. ${p==="heavy"?"Heavy plan: 1 Listening test each weekday + full tests on Saturday covers this.":"Do at least the Saturday mock test every week."}</div>`:""}
+      <div class="camgrid"><span></span>${[1,2,3,4].map(t=>`<span class="note">T${t}</span>`).join("")}
+        ${CAM_BOOKS.map(b=>`<span class="note">C${b}</span>${[1,2,3,4].map(t=>`<button class="cam${S.cam[camKey(b,t)]?" on":""}" data-c="${camKey(b,t)}" aria-label="Cambridge ${b} Test ${t}">${S.cam[camKey(b,t)]?"✓":""}</button>`).join("")}`).join("")}</div>
+      <div class="note">Tap a box when you finish that test.</div>
+    </div>
+    <h3 class="sech">Settings</h3>
+    <div class="panel">
+      <div class="rowb"><span>Exam date</span><input type="date" id="plExam" value="${esc(S.exam||"")}"></div>
+      <div class="rowb"><span>Target band</span><select id="plTarget">${["6.5","7.0","7.5","8.0"].map(v=>`<option${v===(S.target||"7.5")?" selected":""}>${v}</option>`).join("")}</select></div>
+      <div class="rowb"><span>Study plan</span><select id="plPlan">${Object.entries(PLANS).map(([k,v])=>`<option value="${k}"${k===p?" selected":""}>${v.n} · ${v.h} · ${v.nw} new words</option>`).join("")}</select></div>
+      <div class="note">From band 5 to 7.5 takes roughly 500 hours of focused study. The Heavy plan is the one that fits that goal by April.</div>
+    </div>`;
+  box.querySelectorAll(".tick").forEach(b=>b.onclick=()=>{const k=b.dataset.k;r.ck[k]=!r.ck[k];if(r.ck[k]){sfx("ok");vib(8)}save();renderPlan();renderPlanBar();checkPlanDone()});
+  box.querySelectorAll(".cam").forEach(b=>b.onclick=()=>{const k=b.dataset.c;if(S.cam[k])delete S.cam[k];else{S.cam[k]=1;sfx("coin")}save();renderPlan()});
+  $("plGo").onclick=()=>{closeSheet();startDeck("plan")};
+  $("plExam").onchange=e=>{S.exam=e.target.value;save();renderPlan();renderPlanBar()};
+  $("plTarget").onchange=e=>{S.target=e.target.value;save();renderPlan()};
+  $("plPlan").onchange=e=>{S.plan=e.target.value;save();if(S.filter==="plan"){queue=[]}renderPlan();renderPlanBar()}}
+(()=>{const cap=Date.now()+3*864e5;for(const k in S.st){const t=S.st[k];if(t&&t.due>cap)t.due=cap}})();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 if(!S.enr||typeof S.enr!=="object")S.enr={};
 function applyEnr(c){const x=S.enr[c.w];if(!x)return c;if(x.def)c.def=x.def;if(x.dth)c.dth=x.dth;if(x.cz)c.cz=x.cz;if(!c.p&&x.p)c.p=x.p;if(!c.ex&&x.ex){c.ex=x.ex;c.exth=x.exth||""}
@@ -1391,7 +1624,7 @@ const deckOf=id=>DECKS.find(d=>d.id===id)||(S.udecks||[]).find(d=>d.id===id)||{n
 const LEVELS=["A1","A2","B1","B2","C1","C2"];
 function levelOf(c){return c.lv||deckOf(c.deck).lv||""}
 function uniq(cs){const m=new Map();cs.forEach(c=>{if(!m.has(c.w))m.set(c.w,c)});return[...m.values()]}
-function cardsFor(f){const a=all();
+function cardsFor(f){const a=all();if(f==="plan")return a;
   if(f==="all")return a; if(f.startsWith("lv:"))return uniq(a.filter(c=>levelOf(c)===f.slice(3))); if(f==="saved")return a.filter(c=>S.saved.includes(c.w));
   if(f==="fav")return a.filter(c=>S.fav.includes(c.w)); return a.filter(c=>c.deck===f)}
 function status(c){const s=S.st[c.w];if(!s)return"new";if(s.re&&s.b===0)return"relearning";return s.b<=1?"learning":s.b<=3?"familiar":"confident"}
@@ -1418,13 +1651,13 @@ function toCard(r,deck){if(!r||typeof r.word!=="string"||!r.word.trim())return n
 const SCHEMA=`{"word":"lowercase word","pron":"syllables with stress in caps e.g. i-ma-juh-NAY-shun","pos":"noun|verb|adj.|adv.|phrasal v.","th":"คำแปลไทยสั้นๆ ที่ตรงความหมายตามบริบท ไม่กำกวม ไม่ใช้คำที่คนไทยอาจเข้าใจไปเป็นความหมายอื่น (ถ้าใช้กับสัตว์หรือเรื่องเฉพาะ ให้วงเล็บกำกับ)","def":"English learner-dictionary definition as one full sentence, e.g. 'To put someone in prison, usually as punishment or while waiting for a trial.' Clear and specific: say who or what it is used about and the usual situation, 10-25 simple words","def_th":"แปลความหมายภาษาอังกฤษข้างบนเป็นภาษาไทยที่เป็นธรรมชาติ ครบใจความ แล้วปิดท้ายด้วยคำไทยที่ตรงที่สุดในวงเล็บ เช่น การนำใครบางคนเข้าคุก โดยปกติเป็นการลงโทษหรือระหว่างรอการพิจารณาคดี (จำคุก)","cloze":"a different short sentence that uses the word naturally, with the word replaced by ____ so that only this word fits","ex":"one natural example sentence using the word, IELTS-style topic","exth":"คำแปลประโยคตัวอย่าง","syn":"one close synonym, lowercase","theme":"one of day|dusk|night|room|sea|site|city|rain that fits the example","emoji":["3 emoji that picture the example sentence, main subject first"]}`;
 
 /* ---------- header ---------- */
-function header(){$("streakStat").classList.toggle("lit",S.last===todayStr);
+function header(){try{renderPlanBar()}catch(e){}$("streakStat").classList.toggle("lit",S.last===todayStr);
   $("streak").textContent=S.streak;$("today").textContent=S.today;$("goal").textContent=S.goal;
   $("goalRing").style.setProperty("--p",Math.min(100,S.today/S.goal*100));
   $("lvl").textContent=1+Math.floor(S.xp/XP_PER_LVL);
   $("lvlRing").style.setProperty("--p",(S.xp%XP_PER_LVL)/XP_PER_LVL*100)}
 function fillFilter(){const sel=$("filter");sel.innerHTML="";
-  const opts=[["all","All Decks"],...DECKS.map(d=>[d.lv?"lv:"+d.lv:d.id,d.lv?"All "+d.lv+" words":d.name]),...(S.udecks||[]).map(d=>[d.id,d.name]),["mine","My added words"],["saved","My Decks"],["fav","Favourites"]];
+  const opts=[["plan","📅 Today's plan"],["all","All Decks"],...DECKS.map(d=>[d.lv?"lv:"+d.lv:d.id,d.lv?"All "+d.lv+" words":d.name]),...(S.udecks||[]).map(d=>[d.id,d.name]),["mine","My added words"],["saved","My Decks"],["fav","Favourites"]];
   opts.forEach(([v,n])=>{const o=document.createElement("option");o.value=v;o.textContent=n;sel.append(o)});
   if(!opts.some(o=>o[0]===S.filter))S.filter="all";sel.value=S.filter}
 function addXP(n){const before=Math.floor(S.xp/XP_PER_LVL);S.xp+=n;sess.xp+=n;header();checkAch();if(n>=5)floatXP(n);
@@ -1434,7 +1667,7 @@ function touchStreak(){if(S.last===todayStr)return;const y=new Date(Date.now()-8
 
 /* ---------- review ---------- */
 let queue=[],cur=null,ctype="card",hist=[],answered=false,checkCtl=null;
-function buildQueue(){const now=Date.now(),cs=uniq(cardsFor(S.filter)).filter(c=>!S.known.includes(c.w));
+function buildQueue(){if(S.filter==="plan"){queue=planQueue();return}const now=Date.now(),cs=uniq(cardsFor(S.filter)).filter(c=>!S.known.includes(c.w));
   const due=cs.filter(c=>S.st[c.w]&&S.st[c.w].due<=now).sort((a,b)=>S.st[a.w].due-S.st[b.w].due);
   const nw=cs.filter(c=>!S.st[c.w]).sort(()=>Math.random()-.5);
   queue=[...due,...nw]}
@@ -1444,6 +1677,7 @@ function showDone(){cur=null;checkCtl?.abort();$("stage").hidden=true;$("task").
   const cs=cardsFor(S.filter),ds=cs.map(c=>S.st[c.w]?.due).filter(Boolean);
   if(!cs.length||!ds.length){$("doneTxt").textContent="This deck has no words yet. Save some words or find new ones with the search button.";$("practice").hidden=true;return}
   $("practice").hidden=false;
+  if(S.filter==="plan"&&!newLeft()&&!dueAll().length){$("doneTxt").textContent="Today's words are done 🎉 Tick off your other tasks in Today's plan.";return}
   const mins=Math.max(1,Math.round((Math.min(...ds)-Date.now())/6e4));
   $("doneTxt").textContent="Next review in "+(mins<60?mins+" min":mins<1440?Math.round(mins/60)+" h":Math.round(mins/1440)+" days")+". Keep practising meanwhile."}
 function fmtInt(ms){return ms<36e5?Math.round(ms/6e4)+" min":Math.round(ms/864e5)+" days"}
@@ -1530,7 +1764,7 @@ $("spell").addEventListener("submit",e=>{e.preventDefault();if(answered||!cur)re
   if(!v){i.focus();return}answered=true;const ok=v===cur.w;i.className=ok?"right":"wrong";i.disabled=true;if(!ok)i.value=v+"  →  "+cur.w;afterAnswer(ok)});
 $("spell").addEventListener("click",e=>e.stopPropagation());
 function flip(){if(!cur)return;$("card").classList.toggle("flipped");sfx("flip");vib(6)}
-function rate(r){if(!cur)return;const now=Date.now(),old=S.st[cur.w],st=old?{...old}:{b:0};
+function rate(r){if(!cur)return;if(!S.st[cur.w])bumpNew();const now=Date.now(),old=S.st[cur.w],st=old?{...old}:{b:0};
   if(r===0){if(old&&old.b>=2)st.re=1;st.b=0;st.due=now+INT[0];queue.splice(Math.min(3,queue.length),0,cur)}
   else{st.b=okBox(cur);st.due=now+INT[st.b];delete st.re}
   S.st[cur.w]=st;S.today++;S.total++;touchStreak();addXP(5);vib(12);
@@ -2340,6 +2574,8 @@ setTimeout(()=>{const t=sharedText();if(t)magic(t)},0);
 
 /* ---------- boot ---------- */
 fillFilter();header();buildQueue();next();
+
+$("planBar").onclick=openPlan;renderPlanBar();
 </script>
 </body>
 </html>

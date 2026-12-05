@@ -1,0 +1,54 @@
+refurbish|v|C1|ปรับปรุงตกแต่งใหม่|To clean, repair and decorate a building or room so that it looks new|renovate
+landlord|n|B2|เจ้าของที่ให้เช่า|A person who rents out a house, room or flat to someone|property owner
+tenant|n|B2|ผู้เช่า|A person who pays rent to live in or use a building or land|renter
+utilities|n|C1|ค่าน้ำค่าไฟและบริการพื้นฐาน|Services such as gas, water and electricity that are supplied to homes|services
+lease|n|C1|สัญญาเช่า|A legal agreement to rent a building or land for a period of time|rental agreement
+sublet|v|C2|ให้เช่าช่วง|To rent to someone else a property that you are renting yourself|re-let
+overdraft|n|C1|การเบิกเงินเกินบัญชี|An amount of money that you owe a bank after taking out more than your account holds|debt
+invoice|n|C1|ใบแจ้งหนี้|A document that lists goods or services provided and how much must be paid|bill
+warranty|n|C1|การรับประกันสินค้า|A written promise that a company will repair or replace a product if it breaks|guarantee
+courier|n|C1|บริการส่งพัสดุด่วน, พนักงานส่งของ|A person or company that delivers documents and parcels|delivery service
+consignment|n|C2|สินค้าที่ส่งมาเป็นล็อต|A quantity of goods that are sent together to a person or place|shipment
+dispatch|v|C1|ส่ง (สินค้า/คน) ออกไป|To send something or someone somewhere for a particular purpose|send
+excess baggage|n|C1|สัมภาระน้ำหนักเกิน|Luggage that weighs more than the amount you are allowed to take on a plane|overweight luggage
+aisle|n|B2|ทางเดินระหว่างแถวที่นั่ง|A passage between rows of seats in a plane, theatre or church, or between shelves in a shop|gangway
+terminus|n|C2|สถานีปลายทาง|The station or stop at the end of a bus or train route|last stop
+season ticket|n|C1|ตั๋วรายเดือน/รายปี|A ticket that you can use many times during a fixed period|travel pass
+detour|n|C1|ทางเบี่ยง, การอ้อม|A longer route taken to avoid a problem or to visit a place|diversion
+footbridge|n|C1|สะพานคนข้าม|A narrow bridge for people walking, not for vehicles|pedestrian bridge
+quay|n|C2|ท่าเรือ (ที่จอดเทียบ)|A stone or metal platform beside water where boats load and unload|wharf
+observatory|n|C1|หอดูดาว|A building with a large telescope for studying the stars and planets|star station
+conservatory|n|C2|ห้องกระจก (ต่อจากบ้าน); โรงเรียนดนตรี|A glass room joined to a house; also a school of music|sunroom
+orchard|n|C1|สวนผลไม้|A piece of land where fruit trees are grown|fruit garden
+meadow|n|C1|ทุ่งหญ้า|A field covered with grass and wild flowers|grassland
+hedgerow|n|C2|แนวพุ่มไม้ริมทุ่ง|A line of bushes and small trees growing along the edge of a field or road|hedge
+undergrowth|n|C2|พุ่มไม้เตี้ยใต้ต้นไม้ใหญ่|Bushes and plants growing under the trees in a forest|brush
+canopy|n|C1|เรือนยอดไม้|The top layer of branches and leaves in a forest|tree cover
+burrow|n|C1|โพรง (ที่สัตว์ขุด)|A hole or tunnel dug in the ground by an animal such as a rabbit|tunnel
+plumage|n|C2|ขนนก (ทั้งตัว)|The feathers covering a bird's body|feathers
+venom|n|C1|พิษ (ของงู/แมงมุม)|Poison produced by some snakes, spiders and insects|poison
+plankton|n|C2|แพลงก์ตอน|Very small plants and animals that float in the sea and are food for fish|microscopic sea life
+algae|n|C1|สาหร่าย|Very simple plants that grow in water or on wet surfaces|seaweed
+seismic|adj|C2|เกี่ยวกับแผ่นดินไหว|Connected with earthquakes or movements of the earth|earthquake-related
+tectonic|adj|C2|เกี่ยวกับเปลือกโลก|Connected with the movement of the large plates that form the earth's surface|crustal
+humidity|n|C1|ความชื้นในอากาศ|The amount of water in the air|moisture
+precipitation|n|C2|ปริมาณน้ำฝน/หยาดน้ำฟ้า|Rain, snow or hail that falls to the ground|rainfall
+monsoon|n|C1|มรสุม|The season of heavy rain in South and Southeast Asia|rainy season
+altitude|n|C1|ระดับความสูงจากน้ำทะเล|The height of something above sea level|elevation
+hemisphere|n|C1|ซีกโลก|One half of the earth, especially north or south of the equator|half of the globe
+lever|n|C1|คาน, คันโยก|A bar that you push or pull to lift something heavy or operate a machine|handle
+pulley|n|C2|รอก|A wheel with a rope around it, used for lifting heavy things|hoist wheel
+axle|n|C2|เพลา (ล้อ)|A bar connecting a pair of wheels on a vehicle|shaft
+valve|n|C1|วาล์ว, ลิ้น|A device that controls the flow of liquid or gas through a pipe|tap
+filament|n|C2|ไส้หลอดไฟ, เส้นใยบางๆ|A very thin wire in a light bulb, or a very thin thread|thread
+specimen|n|C1|ตัวอย่าง (สำหรับศึกษา/ทดสอบ)|A single example of something, such as a plant or blood sample, used for scientific study|sample
+contaminate|v|C1|ปนเปื้อน|To make something dirty or harmful by adding a dangerous substance|pollute
+residue|n|C2|สารตกค้าง|A small amount of something that remains after most of it has gone|remains
+compost|n|C1|ปุ๋ยหมัก|Decayed plant material that is added to soil to help plants grow|organic fertiliser
+landfill|n|C1|หลุมฝังกลบขยะ|A place where large amounts of rubbish are buried under the ground|rubbish dump
+sewage|n|C1|น้ำเสีย สิ่งปฏิกูล|Waste water and human waste carried away from homes in pipes|waste water
+reservoir|n|C1|อ่างเก็บน้ำ|A large lake used to store water for a town or city|water store
+embankment|n|C2|คันดิน, เขื่อนริมน้ำ|A wall of earth or stone built to stop a river flooding or to carry a road|levee
+livestock|n|C1|ปศุสัตว์|Animals such as cows, sheep and pigs kept on a farm|farm animals
+poultry|n|C1|สัตว์ปีก (ไก่ เป็ด)|Chickens, ducks and other birds kept for eggs or meat|fowl
+yield|n|C1|ผลผลิต|The amount of crops or profit produced|output
