@@ -357,6 +357,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 .cd.today{outline:2px solid var(--fg);outline-offset:-2px}.cd.full{box-shadow:inset 0 0 0 2px #ffd76a}
 .calg.sm{gap:3px}.calg.sm .cd{border-radius:6px;font-size:10px}
 .callg{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted)}.callg span{display:flex;align-items:center;gap:5px}.callg .cd{width:18px;height:18px;font-size:10px;border-radius:5px;display:inline-grid}
+.lvrow.dk{grid-template-columns:minmax(0,1.3fr) 1fr auto!important}.lvrow.dk b{font:700 13px var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
 .planbar{display:flex;align-items:center;gap:10px;background:var(--surface);border-radius:16px;padding:7px 12px;text-align:left;width:100%;flex:none}
 .pb-ring{--p:0;width:40px;height:40px;border-radius:50%;background:conic-gradient(var(--confident) calc(var(--p)*1%),var(--surface-3) 0);display:grid;place-items:center;flex:none;transition:--p .6s}
 .pb-ring b{width:31px;height:31px;border-radius:50%;background:var(--surface);display:grid;place-items:center;font:800 11px var(--display)}
@@ -2896,11 +2897,12 @@ function refreshBack(c){if(c!==cur)return;
 /* ---------- overall progress: one total, split by level ---------- */
 const isLearned=c=>{const s=status(c);return s==="familiar"||s==="confident"};
 function progressHTML(){const a=uniq(all()),T=a.length,L=a.filter(isLearned).length,lr=a.filter(c=>isLearningSt(c)).length,pct=T?Math.round(L/T*100):0;
-  const rows=[...LEVELS,"Other"].map(lv=>{const cs=a.filter(c=>(levelOf(c)||"Other")===lv);if(!cs.length)return"";const l=cs.filter(isLearned).length;
-    return `<button class="lvrow" data-lv="${lv}"><b>${lv}</b><div class="bar"><span style="width:${l/cs.length*100}%;background:var(--confident)"></span><span style="width:${cs.filter(c=>isLearningSt(c)).length/cs.length*100}%;background:var(--learning)"></span></div><span class="note">${l}/${cs.length}</span></button>`}).join("");
+  const raw=all(),order=[...(S.udecks||[]),...DECKS.filter(d=>d.notes),...DECKS.filter(d=>d.ielts),...DECKS.filter(d=>!d.lv&&!d.ielts&&!d.notes)].map(d=>d.id).concat("mine");
+  const rows=order.map(id=>{const cs=uniq(raw.filter(c=>c.deck===id));if(!cs.length)return"";const l=cs.filter(isLearned).length;
+    return `<button class="lvrow dk" data-dk="${id}"><b>${esc(deckOf(id).name)}</b><div class="bar"><span style="width:${l/cs.length*100}%;background:var(--confident)"></span><span style="width:${cs.filter(c=>isLearningSt(c)).length/cs.length*100}%;background:var(--learning)"></span></div><span class="note">${l}/${cs.length}</span></button>`}).join("");
   return `<div class="wl" role="button" tabindex="0" onclick="openMine('learned','all')"><div><b class="wlnum">${L} / ${T}</b><span>WORDS LEARNED</span><div class="note" style="margin-top:6px">Learning ${lr} · New ${T-L-lr}</div></div><div class="pring" style="--p:${pct}"><div>${pct}%</div></div></div>
-    <div class="panel"><h3>By level</h3>${rows}<div class="legend"><span style="--sc:var(--confident)"><i></i>Learned</span><span style="--sc:var(--learning)"><i></i>Learning</span></div><span class="note">Tap a level to see which words you've learned</span></div>`}
-function wireProgress(root){root.querySelectorAll(".lvrow").forEach(b=>b.onclick=()=>openMine("learned",b.dataset.lv))}
+    <div class="panel"><h3>By category</h3>${rows}<div class="legend"><span style="--sc:var(--confident)"><i></i>Learned</span><span style="--sc:var(--learning)"><i></i>Learning</span></div><span class="note">Tap a category to see its words</span></div>`}
+function wireProgress(root){root.querySelectorAll(".lvrow").forEach(b=>b.onclick=()=>{mineDeck=b.dataset.dk;openMine("learned","all")})}
 
 /* ---------- add your own words later ---------- */
 const LV_OK=new Set(LEVELS);let adding=false;
