@@ -90,11 +90,13 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 .choice{background:rgba(255,255,255,.16);border-radius:14px;padding:12px 6px;font:700 13.5px var(--display);letter-spacing:.04em;text-transform:uppercase;word-break:break-word;transition:background .2s,transform .1s}
 .choice:active{transform:scale(.97)}
 .choice.right{background:var(--confident);color:#0d2416}
+.front.ans #fWord{font-size:30px!important}.front.ans #fPronBox{display:none!important}.front.ans .fmid{gap:6px}
+.choice .om{display:block;margin-top:4px;font:500 12px var(--body,system-ui);text-transform:none;letter-spacing:0;opacity:.9}.choice.dim{opacity:.8}
 .choice.wrong{background:var(--bad);color:#2a0b08}
 .tip{text-align:center;font-style:italic;font-size:14px;opacity:.65;margin-top:2px}
 
 .qimg{height:clamp(100px,22vh,180px);aspect-ratio:4/3;max-width:100%;flex:none;border-radius:18px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.25)}
-.front{overflow-y:auto}.fmid{min-height:0}
+.front{overflow-y:auto}.fmid{min-height:0;justify-content:safe center;flex:1 0 auto}
 .qdef{font:500 17px/1.5 var(--body);max-width:32ch}
 .qdef small{display:block;color:rgba(255,255,255,.72);font-size:14px;margin-top:4px}
 .word.hiddenw{letter-spacing:.22em;opacity:.55}
@@ -2383,7 +2385,7 @@ function pickType(c){if(S.mix==="off"||!S.st[c.w])return"card";const p=S.mix==="
 function okBox(c){const s=S.st[c.w];return s?Math.min(INT.length-1,s.b+1):2}
 function show(c,type){cur=c;ctype=type||pickType(c);answered=false;checkCtl?.abort();
   $("stage").hidden=false;$("dock").hidden=false;$("done").hidden=true;
-  $("card").classList.remove("flipped");resetSwipe();
+  $("card").classList.remove("flipped");resetSwipe();$("front").classList.remove("ans");
   if(!RM){const w=$("swipe");w.classList.remove("enter");void w.offsetWidth;w.classList.add("enter")}
   $("hint").textContent="Swipe right = got it · Swipe left = again · Tap to flip";
   const d=deckOf(c.deck),st=status(c);
@@ -2441,7 +2443,7 @@ function renderQuiz(c){qtype=pickQType(c);answer=qtype==="syn"?c.syn:c.w;
   const box=$("choices");box.innerHTML="";box.hidden=qtype==="spell";$("spell").hidden=qtype!=="spell";
   if(qtype==="spell"){const i=$("spIn");i.value="";i.className="";i.disabled=false;setTimeout(()=>speak(c.w,null,true),350);return}
   const opts=[answer,...(qtype==="cloze"?samePos(c,3):distractors(c,qtype==="syn"?"syn":"w",3))].sort(()=>Math.random()-.5);
-  opts.forEach(o=>{const b=document.createElement("button");b.className="choice";b.type="button";b.textContent=o;
+  opts.forEach(o=>{const b=document.createElement("button");b.className="choice";b.type="button";b.textContent=o;b.dataset.o=o;
     b.onclick=e=>{e.stopPropagation();answered?lookup(o):pick(b,o===answer)};box.append(b)})}
 function samePos(c,n){const p=[...new Set(all().filter(x=>x.w!==c.w&&x.pos===c.pos&&!x.w.includes(" ")===!c.w.includes(" ")).map(x=>x.w))];
   const out=[];while(out.length<n&&p.length)out.push(p.splice(Math.floor(Math.random()*p.length),1)[0]);
@@ -2450,13 +2452,17 @@ function lookup(w){const f=all().find(x=>x.w===w)||all().find(x=>x.syn===w);
   toast(f?(f.w===w?`${w} = ${f.th}`:`${w} ≈ ${f.w} (${f.th})`):`${w} isn't in your word bank yet — try the search button`)}
 function revealWord(){if(!cur)return;const bl=$("qDef").querySelector(".blank");if(bl)bl.textContent=cur.w;$("fWord").classList.remove("hiddenw");$("fWord").textContent=cur.w.toUpperCase();$("fPronBox").hidden=false}
 function vib(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
-function afterAnswer(ok){sfx(ok?"right":"wrong");sess.quiz++;if(ok)sess.right++;addXP(ok?10:2);save();vib(ok?20:[30,40,30]);revealWord();
-  $("hint").textContent=ok?"Correct! +10 XP · Tap other options to see their meanings":`Not quite — the answer is ${answer} · Swipe left to see it again`;
+function optMeaning(o){const a=all(),f=a.find(x=>x.w===o);if(f)return L2(f,"th");const g=a.find(x=>x.syn===o);return g?`≈ ${g.w} · ${L2(g,"th")}`:""}
+function afterAnswer(ok,stay){sfx(ok?"right":"wrong");sess.quiz++;if(ok)sess.right++;addXP(ok?10:2);save();vib(ok?20:[30,40,30]);revealWord();
+  $("hint").textContent=stay?(ok?"Correct! +10 XP · Check every meaning, then tap the card to flip":`Not quite — the answer is ${answer} · Tap the card to flip`):ok?"Correct! +10 XP":`Not quite — the answer is ${answer} · Swipe left to see it again`;
+  if(stay)return;
   const c=cur,n=S.total;setTimeout(()=>{if(cur===c&&S.total===n&&answered&&!$("card").classList.contains("flipped"))flip()},ok?900:1500)}
 function pick(btn,ok){if(answered)return;answered=true;if(ok){const r=btn.getBoundingClientRect();confetti(28,r.left+r.width/2,r.top+r.height/2,.6)}
   btn.classList.add(ok?"right":"wrong");
-  if(!ok)[...$("choices").children].forEach(b=>{if(b.textContent===answer)b.classList.add("right")});
-  afterAnswer(ok)}
+  [...$("choices").children].forEach(b=>{const o=b.dataset.o||b.textContent;if(!ok&&o===answer)b.classList.add("right");
+    $("front").classList.add("ans");setTimeout(()=>{const f=$("front");f.scrollTo({top:f.scrollHeight,behavior:RM?"auto":"smooth"})},60);
+    if(o!==answer&&b!==btn)b.classList.add("dim");const m=optMeaning(o);if(m){const sm=document.createElement("small");sm.className="om";sm.textContent=m;b.append(sm)}});
+  afterAnswer(ok,true)}
 $("spell").addEventListener("submit",e=>{e.preventDefault();if(answered||!cur)return;const i=$("spIn"),v=i.value.trim().toLowerCase().replace(/\s+/g," ");
   if(!v){i.focus();return}answered=true;const ok=v===cur.w;i.className=ok?"right":"wrong";i.disabled=true;if(!ok)i.value=v+"  →  "+cur.w;afterAnswer(ok)});
 $("spell").addEventListener("click",e=>e.stopPropagation());
