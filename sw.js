@@ -1,5 +1,5 @@
 /* Picture Vocab service worker: app works offline; AI calls always go to the network */
-const VERSION = "vv-46ab4dc9";
+const VERSION = "vv-d70b4428";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png?v=2", "./icon-512.png?v=2", "./icon-maskable-512.png?v=2", "./apple-touch-icon.png?v=2"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => {

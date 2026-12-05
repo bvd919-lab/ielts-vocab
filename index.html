@@ -1640,7 +1640,7 @@ function petLv(){const p=pet();let L=1,x=p.xp;while(x>=petNeed(L)){x-=petNeed(L)
 function petStage(L){let i=0;PET_STAGE.forEach(([_,m],k)=>{if(L>=m)i=k});return i}
 function petFace(){const p=pet(),L=petLv().L;return PET_LINES[p.sp].f[petStage(L)]}
 function petMood(){const h=(Date.now()-pet().fed)/36e5;return h<12?["😄","Happy",100]:h<36?["🙂","Fine",70]:h<72?["😟","Hungry",35]:["😢","Very hungry",10]}
-function petReward(food,en,why){const p=pet();p.food+=food||0;p.en=Math.min(5,p.en+(en||0));save();if(why&&(food||en))toast(`${why}: ${food?"+"+food+" 🍖 ":""}${en?"+"+en+" ⚡":""}`);try{renderPlanBar()}catch(e){}}
+function petReward(food,en,why){const p=pet();p.food+=food||0;p.en=Math.min(5,p.en+(en||0));save();if(false)toast(`${why}: ${food?"+"+food+" 🍖 ":""}${en?"+"+en+" ⚡":""}`);try{renderPlanBar()}catch(e){}}
 function openPet(){const box=document.createElement("div");box.className="petbox";box.id="petBox";openSheet("Study Buddy",box);renderPet()}
 function renderPet(){const box=$("petBox");if(!box)return;const p=pet(),l=petLv(),st=petStage(l.L),m=petMood(),z=ZONES[Math.min(p.zone,ZONES.length-1)];
   const nextSt=PET_STAGE[st+1];
@@ -2275,7 +2275,7 @@ function checkPlanDone(){const s=planStats(),r=dayRec();if(s.all>=s.tot&&!r.full
 function renderPlanBar(){const b=$("planBar");if(!b)return;const s=planStats(),days=examDays();
   b.innerHTML=`<span class="pb-ring" style="--p:${s.all/s.tot*100}"><b>${s.all}/${s.tot}</b></span>
     <span class="pb-t"><b>Today's plan</b><span>🆕 ${Math.min(s.newN,s.newT)}/${s.newT} new · 🔁 ${s.due} due · ✅ ${s.ticked}/${s.items} tasks</span></span>
-    <span class="pb-pet" title="Study Buddy">${petFace()}${pet().food?`<i>${pet().food>99?"99+":pet().food}</i>`:""}</span><span class="pb-x">${days!=null?`<b>${days}</b>days`:""}</span>`}
+    <span class="pb-x">${days!=null?`<b>${days}</b>days`:""}</span>`}
 function examDays(){const t=Date.parse((S.exam||"")+"T09:00:00");return isNaN(t)?null:Math.max(0,Math.ceil((t-Date.now())/864e5))}
 const CAM_BOOKS=[11,12,13,14,15,16,17,18,19],camKey=(b,t)=>b+"-"+t;
 function openPlan(){const box=document.createElement("div");box.className="planbox";box.id="planBox";openSheet("Today's plan",box);renderPlan()}
