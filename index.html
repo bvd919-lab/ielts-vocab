@@ -2254,7 +2254,7 @@ function renderPlan(){const box=$("planBox");if(!box)return;const s=planStats(),
     <h3 class="sech">Today</h3>
     <div class="pl-list">
       ${row(s.newDone,"🆕",`Learn ${s.newT} new words (${Math.min(s.newN,s.newT)}/${s.newT})`,"Your 📘 Cambridge words first, then 🎧 Listening hard words")}
-      ${row(s.revDone,"🔁",s.due?`Finish your reviews (${s.due} due)`:"All reviews done","Words come back every 1–3 days")}
+      ${row(s.revDone,"🔁",s.due?`Finish your reviews (${s.due} due)`:"All reviews done","Words come back every 1–7 days")}
       ${s.p.items.map(([k,ic,t,sub])=>`<button class="pl-row tick${r.ck[k]?" pl-done":""}" data-k="${k}"><span class="pl-ck">${r.ck[k]?"✓":""}</span><span class="pl-ic">${ic}</span><span class="pl-t"><b>${esc(t)}</b>${sub?`<span>${esc(sub)}</span>`:""}</span></button>`).join("")}
     </div>
     <button class="primary" id="plGo">${s.newDone&&s.revDone?"Practise more words":"Start today's words"}</button>
