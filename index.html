@@ -2192,8 +2192,8 @@ function dueAll(){const now=Date.now();return uniq(all()).filter(c=>!S.known.inc
 function planPool(){const a=uniq(all()).filter(c=>!S.known.includes(c.w)&&!S.st[c.w]),sh=x=>x.sort(()=>Math.random()-.5);
   const L=sh(a.filter(c=>c.deck===LISTEN_DECK)),C=sh(a.filter(c=>c.deck==="cambridge")),
     H=sh(a.filter(c=>c.deck!==LISTEN_DECK&&c.deck!=="cambridge"&&["B2","C1","C2"].includes(levelOf(c))));
-  const out=[];while(L.length||C.length){if(L.length)out.push(L.shift());if(L.length)out.push(L.shift());if(C.length)out.push(C.shift())}
-  return out.concat(H)}
+  // your Cambridge notes first, then the Listening hard words, then other B2+ words
+  return C.concat(L,H)}
 function planQueue(){const due=dueAll().sort((a,b)=>S.st[a.w].due-S.st[b.w].due),nw=planPool().slice(0,newLeft()),q=[];
   // mix: two reviews, then one new word
   while(due.length||nw.length){if(due.length)q.push(due.shift());if(due.length)q.push(due.shift());if(nw.length)q.push(nw.shift())}
@@ -2218,7 +2218,7 @@ function renderPlan(){const box=$("planBox");if(!box)return;const s=planStats(),
       <div class="note">${s.p.kind} · ${PLANS[p].n} plan (${PLANS[p].h})</div></div><span class="pb-ring big" style="--p:${s.all/s.tot*100}"><b>${s.all}/${s.tot}</b></span></div>
     <h3 class="sech">Today</h3>
     <div class="pl-list">
-      ${row(s.newDone,"🆕",`Learn ${s.newT} new words (${Math.min(s.newN,s.newT)}/${s.newT})`,"Mostly 🎧 Listening hard words + your Cambridge notes")}
+      ${row(s.newDone,"🆕",`Learn ${s.newT} new words (${Math.min(s.newN,s.newT)}/${s.newT})`,"Your 📘 Cambridge words first, then 🎧 Listening hard words")}
       ${row(s.revDone,"🔁",s.due?`Finish your reviews (${s.due} due)`:"All reviews done","Words come back every 1–3 days")}
       ${s.p.items.map(([k,ic,t,sub])=>`<button class="pl-row tick${r.ck[k]?" pl-done":""}" data-k="${k}"><span class="pl-ck">${r.ck[k]?"✓":""}</span><span class="pl-ic">${ic}</span><span class="pl-t"><b>${esc(t)}</b>${sub?`<span>${esc(sub)}</span>`:""}</span></button>`).join("")}
     </div>
