@@ -1585,7 +1585,7 @@ const STARS=[[8,10],[22,22],[35,8],[48,18],[62,6],[74,26],[88,14],[15,38],[56,32
 const POS=[[50,70,33],[22,34,17],[79,32,15],[86,78,11]];
 const ST_LABEL={new:"NEW",relearning:"RELEARNING",learning:"LEARNING",familiar:"FAMILIAR",confident:"CONFIDENT"};
 const ST_COLOR={new:"var(--new)",relearning:"var(--relearn)",learning:"var(--learning)",familiar:"var(--familiar)",confident:"var(--confident)"};
-const INT=[60e3,864e5,2*864e5,3*864e5,3*864e5,3*864e5,3*864e5];
+const INT=[60e3,864e5,2*864e5,3*864e5,7*864e5,7*864e5,7*864e5];
 const XP_PER_LVL=120;
 /* levels get harder: level L needs 100+30*L XP. Players keep the level they already had when this curve arrived */
 const needXP=L=>100+30*L;
@@ -2245,7 +2245,9 @@ function renderPlan(){const box=$("planBox");if(!box)return;const s=planStats(),
   $("plExam").onchange=e=>{S.exam=e.target.value;save();renderPlan();renderPlanBar()};
   $("plTarget").onchange=e=>{S.target=e.target.value;save();renderPlan()};
   $("plPlan").onchange=e=>{S.plan=e.target.value;save();if(S.filter==="plan"){queue=[]}renderPlan();renderPlanBar()}}
-(()=>{const cap=Date.now()+3*864e5;for(const k in S.st){const t=S.st[k];if(t&&t.due>cap)t.due=cap}})();
+(()=>{const now=Date.now(),cap=now+7*864e5;for(const k in S.st){const t=S.st[k];if(t&&t.due>cap)t.due=cap}
+  /* one-time: well-known words (step 4+) that piled up under the old 3-day cap are spread over the next week */
+  if(!S.int7){S.int7=1;for(const k in S.st){const t=S.st[k];if(t&&t.b>=4&&t.due<=now)t.due=now+(1+Math.floor(Math.random()*6))*864e5}}})();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 if(!S.enr||typeof S.enr!=="object")S.enr={};
 function applyEnr(c){const x=S.enr[c.w];if(!x)return c;if(x.def)c.def=x.def;if(x.dth)c.dth=x.dth;if(x.cz)c.cz=x.cz;if(!c.p&&x.p)c.p=x.p;if(!c.ex&&x.ex){c.ex=x.ex;c.exth=x.exth||""}
