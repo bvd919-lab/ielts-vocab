@@ -1,6 +1,6 @@
 /* Picture Vocab service worker: app works offline; AI calls always go to the network */
-const VERSION = "vv-d70b4428";
-const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png?v=2", "./icon-512.png?v=2", "./icon-maskable-512.png?v=2", "./apple-touch-icon.png?v=2"];
+const VERSION = "vv-3a5dda76";
+const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png?v=2", "./icon-512.png?v=2", "./icon-maskable-512.png?v=2", "./apple-touch-icon.png?v=2", "./city.js", "./three.module.min.js"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION && k !== "vv-fonts").map(k => caches.delete(k)))).then(() => self.clients.claim()));

@@ -360,6 +360,20 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 .calg.sm{gap:3px}.calg.sm .cd{border-radius:6px;font-size:10px}
 .callg{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted)}.callg span{display:flex;align-items:center;gap:5px}.callg .cd{width:18px;height:18px;font-size:10px;border-radius:5px;display:inline-grid}
 .lvrow.dk{grid-template-columns:minmax(0,1.3fr) 1fr auto!important}.lvrow.dk b{font:700 13px var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.coin{display:inline-block;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3c4,#ffcf5a 45%,#c9952b);box-shadow:inset 0 -2px 0 #a77a1e;vertical-align:-3px;flex:none}
+.pb-city{display:flex;flex-direction:column;align-items:center;background:var(--surface-2);border-radius:12px;padding:4px 8px;line-height:1.1;min-width:46px}.pb-city b{font:800 13px var(--display)}.pb-city small{font-size:9.5px;color:var(--muted)}
+#v-city{gap:8px}.cbal{margin-left:auto;display:flex;align-items:center;gap:6px;background:var(--surface);border-radius:99px;padding:6px 12px}.cbal b{font:800 17px var(--display)}
+.cityc{position:relative;flex:1;min-height:300px;border-radius:22px;overflow:hidden;background:linear-gradient(180deg,#8fc3ef 0%,#cfe6f7 60%,#f3e3c8 100%)}
+#cityCv{width:100%;height:100%;display:block;touch-action:none}
+.ctag{position:absolute;left:10px;top:10px;background:rgba(16,19,18,.72);color:#fff;border-radius:12px;padding:5px 10px;font:700 12px var(--display)}
+.cplace{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(16,19,18,.85);color:#fff;border-radius:14px;padding:8px 10px;display:flex;align-items:center;gap:8px;font:600 13px var(--display)}.cplace span{flex:1}
+.cbar{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}.cbar .note{grid-column:1/-1;text-align:center}
+.bshop{display:flex;flex-direction:column;gap:8px}.bitem{display:flex;align-items:center;gap:10px;background:var(--surface-2);border-radius:14px;padding:8px 10px;text-align:left;color:var(--fg)}.bitem.lock{opacity:.5}
+.bic{width:44px;height:44px;flex:none;background:linear-gradient(180deg,#cfe6f7,#f3e3c8);border-radius:10px;padding:3px}.bic svg{width:100%;height:100%}.bic.big{width:64px;height:64px}
+.bt{flex:1;display:flex;flex-direction:column;min-width:0}.bt b{font:700 14.5px var(--display)}.bt span{font-size:12px;color:var(--muted)}
+.bpr{display:flex;align-items:center;gap:5px;font:800 14px var(--display);background:var(--surface);border-radius:10px;padding:6px 8px}.bpr.poor{opacity:.55}
+.bsel{display:flex;gap:12px;align-items:center}.bsel b{font:800 17px var(--display)}
+.cfloat{position:fixed;z-index:60;pointer-events:none;transform:translateX(-50%);display:flex;gap:4px;align-items:center;font:900 22px var(--display);color:#ffcf5a;text-shadow:0 2px 0 #000;animation:flyup 1.2s ease-out forwards}
 .planbar{display:flex;align-items:center;gap:10px;background:var(--surface);border-radius:16px;padding:7px 12px;text-align:left;width:100%;flex:none}
 .pb-ring{--p:0;width:40px;height:40px;border-radius:50%;background:conic-gradient(var(--confident) calc(var(--p)*1%),var(--surface-3) 0);display:grid;place-items:center;flex:none;transition:--p .6s}
 .pb-ring b{width:31px;height:31px;border-radius:50%;background:var(--surface);display:grid;place-items:center;font:800 11px var(--display)}
@@ -596,6 +610,15 @@ button:active:not(:disabled):not(.choice){transform:scale(.95)}
   <section class="view" id="v-prac" hidden>
     <div class="prhead"><button class="ib" id="prBack" aria-label="Back">‹</button><h2 class="vh" id="prTitle">IELTS Practice</h2></div>
     <div class="scroll" id="prBody"></div>
+  </section>
+
+  <!-- WORD CITY -->
+  <section class="view" id="v-city" hidden>
+    <div class="prhead"><button class="ib" id="cityBack" aria-label="Back">‹</button><h2 class="vh">Word City</h2><span class="cbal"><i class="coin"></i><b id="cityCoins">0</b></span></div>
+    <div class="cityc"><canvas id="cityCv" aria-label="Your 3D town. Drag to turn, pinch to zoom"></canvas><span class="ctag" id="cityTag"></span>
+      <div class="cplace" id="cityPlace" hidden><span id="cityPlaceT"></span><button class="ghost sm" id="cityCancel">Cancel</button></div></div>
+    <div class="cbar"><div class="note" id="cityInc"></div><button class="primary" id="cityCollect">Collect</button><button class="ghost" id="cityBuild">🏗 Build</button></div>
+    <p class="note" style="margin:0;text-align:center">Drag to turn · pinch to zoom · tap a building to upgrade · tap floating coins for tips</p>
   </section>
 
   <!-- PROFILE -->
@@ -1613,7 +1636,7 @@ const BASE=DECKS.flatMap(d=>d.w.map(a=>mk(a,d.id)));
 
 /* ---------- state ---------- */
 const KEY="vividvocab-v1";
-const DEFAULTS=()=>({st:{},saved:[],fav:[],mine:[],extra:{},known:[],udecks:[],ach:{},log:[],xp:0,streak:0,last:"",day:"",today:0,total:0,goalHit:0,goal:12,days:{},l2:"th",my:{},pet:{},wp:{},rp:[],plan:"heavy",exam:"2027-04-17",target:"7.5",pd:{},cam:{"11-1":1,"12-1":1,"13-1":1,"14-1":1,"15-1":1},
+const DEFAULTS=()=>({st:{},saved:[],fav:[],mine:[],extra:{},known:[],udecks:[],ach:{},log:[],xp:0,streak:0,last:"",day:"",today:0,total:0,goalHit:0,goal:12,days:{},city:{},l2:"th",my:{},pet:{},wp:{},rp:[],plan:"heavy",exam:"2027-04-17",target:"7.5",pd:{},cam:{"11-1":1,"12-1":1,"13-1":1,"14-1":1,"15-1":1},
   filter:"all",mix:"some",sound:true,accent:"us",interests:"",qtypes:{cloze:1,syn:1,def:1,img:1,spell:1},matchBest:0});
 let S=DEFAULTS();
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s==="object")S=Object.assign(S,s)}catch(e){}
@@ -1640,7 +1663,7 @@ function petLv(){const p=pet();let L=1,x=p.xp;while(x>=petNeed(L)){x-=petNeed(L)
 function petStage(L){let i=0;PET_STAGE.forEach(([_,m],k)=>{if(L>=m)i=k});return i}
 function petFace(){const p=pet(),L=petLv().L;return PET_LINES[p.sp].f[petStage(L)]}
 function petMood(){const h=(Date.now()-pet().fed)/36e5;return h<12?["😄","Happy",100]:h<36?["🙂","Fine",70]:h<72?["😟","Hungry",35]:["😢","Very hungry",10]}
-function petReward(food,en,why){const p=pet();p.food+=food||0;p.en=Math.min(5,p.en+(en||0));save();if(false)toast(`${why}: ${food?"+"+food+" 🍖 ":""}${en?"+"+en+" ⚡":""}`);try{renderPlanBar()}catch(e){}}
+function petReward(food,en,why){addCoins({"Task done":30,"Full plan day":100,"Essay checked":50,"Reading done":30,"Level up bonus":100}[why]||(food||0)*10);return;const p=pet();p.food+=food||0;p.en=Math.min(5,p.en+(en||0));save();if(false)toast(`${why}: ${food?"+"+food+" 🍖 ":""}${en?"+"+en+" ⚡":""}`);try{renderPlanBar()}catch(e){}}
 function openPet(){const box=document.createElement("div");box.className="petbox";box.id="petBox";openSheet("Study Buddy",box);renderPet()}
 function renderPet(){const box=$("petBox");if(!box)return;const p=pet(),l=petLv(),st=petStage(l.L),m=petMood(),z=ZONES[Math.min(p.zone,ZONES.length-1)];
   const nextSt=PET_STAGE[st+1];
@@ -2215,7 +2238,61 @@ Reply with a JSON array only, one object per word in the same order:
 function l2Refresh(c){try{renderDef(c);$("bExTh").textContent=L2(c,"exth");$("thEx").hidden=!L2(c,"exth");
   const q=$("qDef");if(q&&!q.hidden&&q.dataset.l2)q.innerHTML=q.dataset.l2==="def"?`${esc(c.def)}<small>${esc(L2(c,"th"))}</small>`:`${esc(L2(c,"th"))}<small>Tap 🔊 above to hear it again</small>`}catch(e){}}
 
-function petTick(kind){const p=pet(),d=dayRec();
+/* ===== Word City: study to earn coins, build a 3D town (renderer in city.js) ===== */
+const BLD={house:{n:"House",cost:100,inc:10,max:3,d:"2 residents per floor"},park:{n:"Park",cost:150,inc:5,max:3,d:"People meet and chat here"},
+  cafe:{n:"Café",cost:300,inc:25,max:3,d:"People come to eat"},office:{n:"Office",cost:800,inc:60,max:5,d:"One more floor each upgrade"},
+  school:{n:"School",cost:1500,inc:120,max:3,d:"Students walk in and out",need:()=>uniq(all()).filter(c=>S.st[c.w]).length>=300,nt:"Learn 300 words"},
+  tower:{n:"Skyscraper",cost:6000,inc:300,max:3,d:"The tallest building in town",need:()=>Math.max(S.streak||0,streakRuns().best)>=14,nt:"Reach a 14-day streak"},
+  stadium:{n:"Stadium",cost:12000,inc:600,max:1,d:"Crowds on match days",need:()=>Object.values(S.wp||{}).some(x=>x.res&&x.res.ov>=7),nt:"Score band 7 in Writing"}};
+const BICON={house:'<svg viewBox="0 0 40 40"><path d="M6 20 20 8l14 12v14H6z" fill="#e8836b"/><rect x="9" y="20" width="22" height="14" fill="#f4d6b5"/><rect x="17" y="24" width="7" height="10" fill="#5a3d2b"/></svg>',
+  park:'<svg viewBox="0 0 40 40"><rect x="3" y="26" width="34" height="8" rx="3" fill="#6fbf63"/><circle cx="12" cy="18" r="7" fill="#58b86a"/><rect x="11" y="22" width="2.5" height="7" fill="#7a5233"/><circle cx="28" cy="20" r="6" fill="#3f9b55"/><rect x="27" y="24" width="2.5" height="5" fill="#7a5233"/></svg>',
+  cafe:'<svg viewBox="0 0 40 40"><rect x="6" y="14" width="28" height="20" fill="#f0efe8"/><path d="M4 14h32l-3-6H7z" fill="#5fc9c0"/><rect x="9" y="19" width="12" height="8" fill="#9fd8ff"/><rect x="24" y="20" width="6" height="14" fill="#5a3d2b"/></svg>',
+  office:'<svg viewBox="0 0 40 40"><rect x="11" y="5" width="18" height="30" fill="#4f6fb0"/>'+[9,15,21,27].map(y=>[14,19,24].map(x=>`<rect x="${x}" y="${y}" width="3" height="3.5" fill="#ffe7a3"/>`).join("")).join("")+'</svg>',
+  school:'<svg viewBox="0 0 40 40"><rect x="4" y="18" width="32" height="16" fill="#f3e9d6"/><rect x="3" y="15" width="34" height="4" fill="#b56cf0"/><rect x="17" y="24" width="6" height="10" fill="#5a3d2b"/><rect x="31" y="6" width="1.5" height="12" fill="#ccc"/><rect x="32.5" y="6" width="5" height="3.5" fill="#ec6b62"/></svg>',
+  tower:'<svg viewBox="0 0 40 40"><rect x="14" y="4" width="12" height="31" fill="#2f3f6b"/><rect x="19.5" y="0" width="1" height="4" fill="#ddd"/>'+[8,12,16,20,24,28].map(y=>`<rect x="16.5" y="${y}" width="7" height="2" fill="#ffe7a3"/>`).join("")+'</svg>',
+  stadium:'<svg viewBox="0 0 40 40"><ellipse cx="20" cy="25" rx="16" ry="8" fill="#e8e3d8"/><ellipse cx="20" cy="24" rx="12" ry="5.5" fill="#58b86a"/></svg>'};
+function city(){const c=S.city||(S.city={});if(!c.b){Object.assign(c,{coins:200,b:[{plot:0,type:"house",lvl:1},{plot:1,type:"park",lvl:1}],lastCol:"",tipDay:"",tips:0,earned:0})}return c}
+function cityIncome(){return city().b.reduce((t,b)=>t+BLD[b.type].inc*b.lvl,0)}
+function cityPop(){const P={house:2,cafe:1,park:0,office:2,school:2,tower:4,stadium:1};return Math.min(34,city().b.reduce((t,b)=>t+(P[b.type]||0)*(b.type==="house"?b.lvl:1),0))}
+function addCoins(n,why){const c=city();c.coins+=n;c.earned=(c.earned||0)+n;save();try{renderPlanBar();cityHUD()}catch(e){}}
+let CITY=null,cityMod=null,placingType=null;
+async function openCity(){go("city");}
+async function cityShow(){cityHUD();const cv=$("cityCv");
+  try{if(!cityMod){$("cityTag").textContent="Loading 3D city…";cityMod=await import("./city.js")}
+    if(!CITY){CITY=cityMod.startCity(cv,{onPlace:placeBuilding,onSelect:selectBuilding,onTip:cityTip});CITY.setBuildings(city().b)}else CITY.resume();
+    CITY.syncCars(Math.min(8,1+Math.floor(city().b.length/2)));
+    const c=city();if(S.last===todayStr&&c.tipDay!==todayStr){c.tipDay=todayStr;c.tips=3;save()}CITY.setTips(c.tipDay===todayStr?c.tips:0);
+    cityHUD()}
+  catch(e){$("cityTag").textContent="3D isn't available on this device";console.error(e)}}
+function cityHUD(){const c=city(),inc=cityIncome(),can=S.last===todayStr&&c.lastCol!==todayStr;
+  if(!$("cityCoins"))return;$("cityCoins").textContent=c.coins.toLocaleString("en-GB");
+  $("cityTag").textContent=`Population ${cityPop()} · ${c.b.length} building${c.b.length===1?"":"s"}`;
+  const btn=$("cityCollect");btn.disabled=!can;btn.innerHTML=c.lastCol===todayStr?`Collected today ✓`:S.last===todayStr?`Collect today's income +${inc}`:`Study today to open your shops`;
+  $("cityInc").textContent=`+${inc} a day · only on days you study`;
+  $("cityPlace").hidden=!placingType;if(placingType)$("cityPlaceT").textContent=`Tap a green plot to build a ${BLD[placingType].n.toLowerCase()}`}
+function cityCollect(){const c=city();if(S.last!==todayStr||c.lastCol===todayStr)return;const inc=cityIncome();c.lastCol=todayStr;addCoins(inc);sfx("coin");setTimeout(()=>sfx("fanfare"),200);
+  const r=$("cityCollect").getBoundingClientRect();confetti(70,r.left+r.width/2,r.top,.8);floatCoins($("cityCollect"),"+"+inc);cityHUD()}
+function floatCoins(el,t){if(RM)return;const r=el.getBoundingClientRect(),d=document.createElement("span");d.className="cfloat";d.innerHTML=`<i class="coin"></i>${t}`;d.style.left=(r.left+r.width/2)+"px";d.style.top=r.top+"px";document.body.append(d);setTimeout(()=>d.remove(),1200)}
+function cityTip(){const c=city();if(c.tips<=0)return;c.tips--;const n=5+Math.floor(Math.random()*11);addCoins(n);sfx("coin");vib(10);toast(`A resident tipped you ${n} coins`)}
+function openBuild(){const box=document.createElement("div");box.className="bshop";const c=city();
+  box.innerHTML=`<div class="note">You have <b>${c.coins.toLocaleString("en-GB")}</b> coins · each building earns money every day you study</div>`+Object.entries(BLD).map(([k,v])=>{const lock=v.need&&!v.need(),poor=c.coins<v.cost;
+    return`<button class="bitem${lock?" lock":""}" data-k="${k}" ${lock?"disabled":""}><span class="bic">${BICON[k]}</span><span class="bt"><b>${v.n}</b><span>${lock?"🔒 "+v.nt:`+${v.inc} a day · ${v.d}`}</span></span><span class="bpr${poor&&!lock?" poor":""}"><i class="coin"></i>${v.cost.toLocaleString("en-GB")}</span></button>`}).join("")+
+    `<div class="note">How to earn: new word you pass +10 · review +2 · plan task +30 · reading +30 · essay checked +50 · full plan day +100 · level up +100</div>`;
+  openSheet("Build",box);
+  box.querySelectorAll(".bitem").forEach(b=>b.onclick=()=>{const k=b.dataset.k;if(c.coins<BLD[k].cost){sfx("again");toast(`You need ${BLD[k].cost-c.coins} more coins. Keep studying!`);return}
+    if(c.b.length>=cityMod.PLOTS.length){toast("Your town is full. Upgrade buildings instead");return}
+    closeSheet();placingType=k;CITY&&CITY.setPlacing(k);cityHUD();sfx("pop")})}
+function cancelPlace(){placingType=null;CITY&&CITY.setPlacing(null);cityHUD()}
+function placeBuilding(i){const c=city(),k=placingType;if(!k)return;if(c.b.some(b=>b.plot===i))return;if(c.coins<BLD[k].cost){cancelPlace();return}
+  c.coins-=BLD[k].cost;c.b.push({plot:i,type:k,lvl:1});save();placingType=null;CITY.setPlacing(null);CITY.setBuildings(c.b,i);CITY.syncCars(Math.min(8,1+Math.floor(c.b.length/2)));
+  sfx("fanfare");vib(20);confetti(90);cityHUD();setTimeout(()=>toast(`${BLD[k].n} built! +${BLD[k].inc} coins a day`),500)}
+function selectBuilding(i){const c=city(),b=c.b.find(x=>x.plot===i);if(!b)return;const v=BLD[b.type],maxed=b.lvl>=v.max,cost=v.cost*b.lvl;
+  const box=document.createElement("div");box.className="bshop";
+  box.innerHTML=`<div class="bsel"><span class="bic big">${BICON[b.type]}</span><div><b>${v.n}</b><div class="note">Level ${b.lvl} / ${v.max} · earns +${v.inc*b.lvl} a day</div><div class="note">${v.d}</div></div></div>
+    ${maxed?`<div class="panel"><b>Fully upgraded ✓</b></div>`:`<button class="primary" id="bUp" ${c.coins<cost?"disabled":""}>Upgrade to level ${b.lvl+1} · ${cost.toLocaleString("en-GB")} coins</button><div class="note">Next level earns +${v.inc*(b.lvl+1)} a day${b.type==="house"?" and brings 2 more residents":""}</div>`}`;
+  openSheet(v.n,box);if($("bUp"))$("bUp").onclick=()=>{if(c.coins<cost)return;c.coins-=cost;b.lvl++;save();closeSheet();CITY.setBuildings(c.b,i);sfx("level");confetti(60);cityHUD();toast(`${v.n} upgraded to level ${b.lvl}`)}}
+
+function petTick(kind){if(kind==="new")addCoins(10);if(kind==="review")addCoins(2);return;const p=pet(),d=dayRec();
   if(kind==="new"){p.food++;if(d.nw%10===0)p.en=Math.min(5,p.en+1)}
   if(kind==="review"){p.rc=(p.rc||0)+1;if(p.rc%5===0)p.food++}
   if(kind==="bird"&&!p.lines.includes("bird")&&uniq(all()).filter(c=>S.st[c.w]).length>=300){p.lines.push("bird");setTimeout(()=>celebrate("🐣","Phoenix unlocked!","You learned 300 words. Switch buddies in Study Buddy"),500)}
@@ -2275,7 +2352,7 @@ function checkPlanDone(){const s=planStats(),r=dayRec();if(s.all>=s.tot&&!r.full
 function renderPlanBar(){const b=$("planBar");if(!b)return;const s=planStats(),days=examDays();
   b.innerHTML=`<span class="pb-ring" style="--p:${s.all/s.tot*100}"><b>${s.all}/${s.tot}</b></span>
     <span class="pb-t"><b>Today's plan</b><span>🆕 ${Math.min(s.newN,s.newT)}/${s.newT} new · 🔁 ${s.due} due · ✅ ${s.ticked}/${s.items} tasks</span></span>
-    <span class="pb-x">${days!=null?`<b>${days}</b>days`:""}</span>`}
+    <span class="pb-city" title="Word City"><i class="coin"></i><b>${city().coins>=10000?Math.round(city().coins/1000)+"k":city().coins}</b><small>City</small></span><span class="pb-x">${days!=null?`<b>${days}</b>days`:""}</span>`}
 function examDays(){const t=Date.parse((S.exam||"")+"T09:00:00");return isNaN(t)?null:Math.max(0,Math.ceil((t-Date.now())/864e5))}
 const CAM_BOOKS=[11,12,13,14,15,16,17,18,19],camKey=(b,t)=>b+"-"+t;
 function openPlan(){const box=document.createElement("div");box.className="planbox";box.id="planBox";openSheet("Today's plan",box);renderPlan()}
@@ -2616,7 +2693,7 @@ $("ans").addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.metaKey||e.ctrlKe
 
 /* ---------- views ---------- */
 function go(v){document.querySelectorAll(".nav button[data-v]").forEach(b=>b.setAttribute("aria-current",b.dataset.v===v));
-  ["review","explore","mine","profile","prac"].forEach(x=>$("v-"+x).hidden=x!==v);if(v==="prac")renderPrac();
+  ["review","explore","mine","profile","prac","city"].forEach(x=>$("v-"+x).hidden=x!==v);if(v==="prac")renderPrac();if(v==="city")cityShow();else if(CITY)CITY.pause();
   if(v==="explore")renderExplore();if(v==="mine")renderMine();if(v==="profile")renderProfile()}
 document.querySelectorAll(".nav button[data-v]").forEach(b=>b.onclick=()=>go(b.dataset.v));
 
@@ -3291,7 +3368,8 @@ setTimeout(()=>{const t=sharedText();if(t)magic(t)},0);
 fillFilter();header();buildQueue();next();
 
 $("streakStat").onclick=openCal;
-$("planBar").onclick=e=>{if(e.target.closest(".pb-pet"))openPet();else openPlan()};renderPlanBar();
+$("cityBack").onclick=()=>{cancelPlace();go("review")};$("cityCollect").onclick=cityCollect;$("cityBuild").onclick=openBuild;$("cityCancel").onclick=cancelPlace;
+$("planBar").onclick=e=>{if(e.target.closest(".pb-city"))openCity();else openPlan()};renderPlanBar();
 </script>
 </body>
 </html>
