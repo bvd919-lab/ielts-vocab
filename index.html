@@ -2225,6 +2225,7 @@ function planDay(){const d=new Date().getDay(),p=S.plan||"heavy";
     ["write","✍️","Writing "+W,"In the app: Explore → IELTS Practice → Writing"],
     ["speak","🗣️","Speaking 15 min: Part 2 cue card + Part 3, recorded",""]]}}
 const dayRec=()=>{if(!S.pd||S.pd.day!==todayStr)S.pd={day:todayStr,nw:0,ck:{},full:0};return S.pd};
+function goalTarget(){if(S.filter!=="plan")return S.goal;const r=dayRec();if(r.due0==null){r.due0=dueAll().length;save()}return planDay().nw+r.due0}
 function newLeft(){return Math.max(0,planDay().nw-dayRec().nw)}
 function dueAll(){const now=Date.now();return uniq(all()).filter(c=>!S.known.includes(c.w)&&S.st[c.w]&&S.st[c.w].due<=now)}
 function planPool(){const a=uniq(all()).filter(c=>!S.known.includes(c.w)&&!S.st[c.w]),sh=x=>x.sort(()=>Math.random()-.5);
@@ -2233,8 +2234,8 @@ function planPool(){const a=uniq(all()).filter(c=>!S.known.includes(c.w)&&!S.st[
   // your Cambridge notes first, then the Listening hard words, then other B2+ words
   return C.concat(L,H)}
 function planQueue(){const due=dueAll().sort((a,b)=>S.st[a.w].due-S.st[b.w].due),nw=planPool().slice(0,newLeft()),q=[];
-  // mix: two reviews, then one new word
-  while(due.length||nw.length){if(due.length)q.push(due.shift());if(due.length)q.push(due.shift());if(nw.length)q.push(nw.shift())}
+  // mix: one new word, then one review, so new words keep coming even with many reviews
+  while(due.length||nw.length){if(nw.length)q.push(nw.shift());if(due.length)q.push(due.shift())}
   return q}
 function planStats(){const r=dayRec(),p=planDay(),due=dueAll().length,items=p.items.length,ticked=p.items.filter(i=>r.ck[i[0]]).length;
   const newDone=Math.min(r.nw,p.nw)>=p.nw,revDone=due===0;
@@ -2329,8 +2330,8 @@ const SCHEMA=`{"word":"lowercase word","pron":"syllables with stress in caps e.g
 
 /* ---------- header ---------- */
 function header(){try{renderPlanBar()}catch(e){}$("streakStat").classList.toggle("lit",S.last===todayStr);
-  $("streak").textContent=S.streak;$("today").textContent=S.today;$("goal").textContent=S.goal;
-  $("goalRing").style.setProperty("--p",Math.min(100,S.today/S.goal*100));
+  $("streak").textContent=S.streak;$("today").textContent=S.today;{const g=goalTarget();$("goal").textContent=g;
+  $("goalRing").style.setProperty("--p",Math.min(100,S.today/g*100))}
   {const l=LV();$("lvl").textContent=l.L;$("lvlRing").style.setProperty("--p",l.into/l.need*100)}}
 function fillFilter(){const sel=$("filter");sel.innerHTML="";
   const opts=[["plan","📅 Today's plan"],["all","All Decks"],...DECKS.map(d=>[d.lv?"lv:"+d.lv:d.id,d.lv?"All "+d.lv+" words":d.name]),...(S.udecks||[]).map(d=>[d.id,d.name]),["mine","My added words"],["saved","My Decks"],["fav","Favourites"]];
@@ -2445,7 +2446,7 @@ function rate(r){if(!cur)return;try{logDay("c")}catch(e){};{const d=dayRec();if(
   else{st.b=okBox(cur);st.due=now+INT[st.b];delete st.re}
   S.st[cur.w]=st;S.today++;S.total++;touchStreak();addXP(5);vib(12);
   sess.n++;bump($("today").parentElement);
-  if(S.today===S.goal){S.goalHit++;setTimeout(()=>celebrate("🎯","Daily goal reached!",`${S.goal} cards today. Great work!`),350)}
+  if(S.today===goalTarget()){S.goalHit++;setTimeout(()=>celebrate("🎯","Daily goal reached!",`${S.today} cards today. Great work!`),350)}
   save();header();checkAch();next()}
 /* Some in-app web views (e.g. the Claude Android app) have no text-to-speech; fall back to a dictionary link */
 let HAS_TTS=false;try{HAS_TTS=!!window.speechSynthesis&&typeof window.SpeechSynthesisUtterance==="function"}catch(e){}
@@ -2691,7 +2692,7 @@ function renderProfile(){const P=$("profile");const _l=LV(),lvl=_l.L,into=_l.int
     <div class="tiles"><div class="tile"><b>🔥 ${S.streak}</b><span>Day streak</span></div><div class="tile"><b>${a.length-sb.n.new}</b><span>Words studied</span></div><div class="tile"><b>${avg??"–"}</b><span>Avg writing score</span></div></div>
     <div class="panel"><div class="rowb"><h3>Badges</h3><span class="note">${ACH.filter(a=>S.ach[a.id]).length}/${ACH.length}</span></div>
       <div class="achs">${ACH.map(a=>`<div class="achb${S.ach[a.id]?" on":""}" title="${esc(a.how)}"><b>${a.ic}</b>${esc(a.name)}</div>`).join("")}</div></div>
-    <div class="panel"><div class="rowb"><h3>Daily goal</h3><select id="goalSel" aria-label="Daily goal">${[6,12,20,30,50].map(n=>`<option value="${n}"${n===S.goal?" selected":""}>${n} cards</option>`).join("")}</select></div>
+    <div class="panel">${S.filter==="plan"?`<span class="note">📅 Today's plan is on: your daily goal is today's new words + the reviews that were due this morning (${goalTarget()} cards). This setting is used for other decks.</span>`:""}<div class="rowb"><h3>Daily goal</h3><select id="goalSel" aria-label="Daily goal">${[6,12,20,30,50].map(n=>`<option value="${n}"${n===S.goal?" selected":""}>${n} cards</option>`).join("")}</select></div>
       <div class="rowb"><h3>Mix in writing tasks</h3><select id="mixSel" aria-label="Writing practice frequency">${[["off","Off"],["some","Sometimes"],["often","Often"]].map(([v,n])=>`<option value="${v}"${v===S.mix?" selected":""}>${n}</option>`).join("")}</select></div>
       <span class="note">Sentence and meaning tasks only appear for words you've seen before</span>
       <h3>Quiz types</h3>
