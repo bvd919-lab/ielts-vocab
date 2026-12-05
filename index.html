@@ -348,6 +348,15 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 .rq{line-height:1.6}.rqh{font:700 14px var(--display);margin-top:6px}.rqi{display:flex;gap:8px;align-items:baseline}.rqn{font:800 13px var(--display);color:var(--muted);min-width:18px}
 .rfb{font-size:13px;margin:-2px 0 4px 26px}.rfb .v{color:var(--confident);font-weight:700}.lnk{background:none;color:var(--learning);text-decoration:underline;font:inherit;padding:0}
 .ghost.sm{padding:6px 12px;font-size:13px}
+.calbox{display:flex;flex-direction:column;gap:12px}
+.calstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.calstats div{background:var(--surface-2);border-radius:14px;padding:10px;display:flex;flex-direction:column;align-items:center}.calstats b{font:800 20px var(--display)}.calstats span{font-size:11.5px;color:var(--muted)}
+.calhead{display:flex;align-items:center;justify-content:space-between}.calhead b{font:800 17px var(--display)}.calhead .ib{font-size:26px}
+.calg{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center}.calg>b{font:700 11px var(--display);color:var(--muted)}
+.cd{aspect-ratio:1;border-radius:10px;display:grid;place-items:center;font:700 13px var(--display);color:var(--muted);background:var(--surface-2)}
+.cd.l1,.cd.l2{background:rgba(242,140,60,.35);color:#fff}.cd.l3{background:rgba(242,140,60,.65);color:#fff}.cd.l4{background:#e8763a;color:#fff}
+.cd.today{outline:2px solid var(--fg);outline-offset:-2px}.cd.full{box-shadow:inset 0 0 0 2px #ffd76a}
+.calg.sm{gap:3px}.calg.sm .cd{border-radius:6px;font-size:10px}
+.callg{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted)}.callg span{display:flex;align-items:center;gap:5px}.callg .cd{width:18px;height:18px;font-size:10px;border-radius:5px;display:inline-grid}
 .planbar{display:flex;align-items:center;gap:10px;background:var(--surface);border-radius:16px;padding:7px 12px;text-align:left;width:100%;flex:none}
 .pb-ring{--p:0;width:40px;height:40px;border-radius:50%;background:conic-gradient(var(--confident) calc(var(--p)*1%),var(--surface-3) 0);display:grid;place-items:center;flex:none;transition:--p .6s}
 .pb-ring b{width:31px;height:31px;border-radius:50%;background:var(--surface);display:grid;place-items:center;font:800 11px var(--display)}
@@ -482,7 +491,7 @@ button:active:not(:disabled):not(.choice){transform:scale(.95)}
 <div class="app">
   <div class="top">
     <div class="stats">
-      <span class="stat" id="streakStat" title="Day streak"><span class="flame">🔥</span> <span id="streak">0</span></span>
+      <span class="stat" id="streakStat" title="Day streak · tap for calendar" role="button" tabindex="0" style="cursor:pointer"><span class="flame">🔥</span> <span id="streak">0</span></span>
       <span class="stat" title="Reviewed today"><i class="ring" id="goalRing" style="--c:var(--familiar)"></i><span id="today">0</span><small>/<span id="goal">12</span></small></span>
       <span class="stat" title="Level"><i class="ring" id="lvlRing" style="--c:var(--ai-a)"></i>Lvl <span id="lvl">1</span></span>
     </div>
@@ -1601,7 +1610,7 @@ const BASE=DECKS.flatMap(d=>d.w.map(a=>mk(a,d.id)));
 
 /* ---------- state ---------- */
 const KEY="vividvocab-v1";
-const DEFAULTS=()=>({st:{},saved:[],fav:[],mine:[],extra:{},known:[],udecks:[],ach:{},log:[],xp:0,streak:0,last:"",day:"",today:0,total:0,goalHit:0,goal:12,pet:{},wp:{},rp:[],plan:"heavy",exam:"2027-04-17",target:"7.5",pd:{},cam:{"11-1":1,"12-1":1,"13-1":1,"14-1":1,"15-1":1},
+const DEFAULTS=()=>({st:{},saved:[],fav:[],mine:[],extra:{},known:[],udecks:[],ach:{},log:[],xp:0,streak:0,last:"",day:"",today:0,total:0,goalHit:0,goal:12,days:{},pet:{},wp:{},rp:[],plan:"heavy",exam:"2027-04-17",target:"7.5",pd:{},cam:{"11-1":1,"12-1":1,"13-1":1,"14-1":1,"15-1":1},
   filter:"all",mix:"some",sound:true,accent:"us",interests:"",qtypes:{cloze:1,syn:1,def:1,img:1,spell:1},matchBest:0});
 let S=DEFAULTS();
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s==="object")S=Object.assign(S,s)}catch(e){}
@@ -2155,6 +2164,32 @@ function practiceEl(){const el=document.createElement("div");el.className="pracb
     ${RD_ON?`<button class="prc" data-t="r" style="--g1:#1f6f6a;--g2:#1d3d52"><span class="e">📖</span><b>Reading</b><span>${ri} done · Article ${ri+1} next</span></button>`:`<div class="prc soon"><span class="e">📖</span><b>Reading</b><span>Coming soon</span></div>`}</div>`;
   el.querySelectorAll("button.prc").forEach(b=>b.onclick=()=>{PR={mode:"list",tab:b.dataset.t,i:0,step:1};go("prac")});return el}
 
+/* ===== Streak calendar: one dot per day you practised ===== */
+const dkey=d=>{const x=new Date(d);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")};
+(()=>{if(!S.days||typeof S.days!=="object"||Array.isArray(S.days))S.days={};
+  /* first run: fill in the current streak so the calendar isn't empty */
+  if(!S.daysInit){S.daysInit=1;const last=Date.parse(S.last);if(!isNaN(last)&&S.streak>0)for(let i=0;i<S.streak;i++){const k=dkey(last-i*864e5);S.days[k]=S.days[k]||{c:0,old:1}}}})();
+function logDay(field){const k=dkey(Date.now()),d=(S.days[k]=S.days[k]||{c:0});if(field==="c")d.c++;else d[field]=1}
+function streakRuns(){const ks=Object.keys(S.days).sort();let best=0,run=0,prev=null;
+  ks.forEach(k=>{const t=Date.parse(k+"T12:00:00");run=prev!=null&&Math.round((t-prev)/864e5)===1?run+1:1;best=Math.max(best,run);prev=t});
+  return{best:Math.max(best,S.streak||0),total:ks.length}}
+let calM=null;
+function openCal(){calM=new Date();calM.setDate(1);const box=document.createElement("div");box.className="calbox";box.id="calBox";openSheet("Your streak",box);renderCal()}
+function calHTML(m,compact){const y=m.getFullYear(),mo=m.getMonth(),first=new Date(y,mo,1).getDay(),n=new Date(y,mo+1,0).getDate(),today=dkey(Date.now());
+  let cells="";for(let i=0;i<first;i++)cells+=`<span></span>`;
+  for(let d=1;d<=n;d++){const k=dkey(new Date(y,mo,d)),r=S.days[k],c=r?.c||0,lv=!r?0:r.old?2:c>=50?4:c>=20?3:c>=1?2:1;
+    cells+=`<span class="cd l${lv}${k===today?" today":""}${r?.f?" full":""}" title="${k}${r?` · ${c} cards`:""}">${r?.f?"⭐":r?(c>=50?"🔥":d):d}</span>`}
+  return`<div class="calg${compact?" sm":""}">${"SMTWTFS".split("").map(x=>`<b>${x}</b>`).join("")}${cells}</div>`}
+function renderCal(){const box=$("calBox");if(!box)return;const r=streakRuns(),y=calM.getFullYear(),mo=calM.getMonth();
+  const inMonth=Object.keys(S.days).filter(k=>k.startsWith(y+"-"+String(mo+1).padStart(2,"0"))).length,cards=Object.entries(S.days).filter(([k])=>k.startsWith(y+"-"+String(mo+1).padStart(2,"0"))).reduce((t,[_,v])=>t+(v.c||0),0);
+  box.innerHTML=`<div class="calstats"><div><b>🔥 ${S.streak}</b><span>Current streak</span></div><div><b>🏆 ${r.best}</b><span>Longest streak</span></div><div><b>📅 ${r.total}</b><span>Days practised</span></div></div>
+    <div class="calhead"><button class="ib" id="calP" aria-label="Previous month">‹</button><b>${calM.toLocaleDateString("en-GB",{month:"long",year:"numeric"})}</b><button class="ib" id="calN" aria-label="Next month">›</button></div>
+    ${calHTML(calM)}
+    <div class="note">${inMonth} day${inMonth===1?"":"s"} practised this month${cards?` · ${cards} cards`:""}</div>
+    <div class="callg"><span><i class="cd l2"></i>Practised</span><span><i class="cd l3"></i>20+ cards</span><span><i class="cd l4">🔥</i>50+ cards</span><span><i class="cd l3 full">⭐</i>Full plan day</span></div>
+    ${S.streak?`<div class="panel"><b>${S.last===todayStr?"Today counts ✓":"Practise today to keep your 🔥 "+S.streak+"-day streak"}</b><span class="note">Review at least one card a day to keep the streak going.</span></div>`:""}`;
+  $("calP").onclick=()=>{calM.setMonth(calM.getMonth()-1);renderCal()};$("calN").onclick=()=>{calM.setMonth(calM.getMonth()+1);renderCal()}}
+
 function petTick(kind){const p=pet(),d=dayRec();
   if(kind==="new"){p.food++;if(d.nw%10===0)p.en=Math.min(5,p.en+1)}
   if(kind==="review"){p.rc=(p.rc||0)+1;if(p.rc%5===0)p.food++}
@@ -2202,7 +2237,7 @@ function planStats(){const r=dayRec(),p=planDay(),due=dueAll().length,items=p.it
   const newDone=Math.min(r.nw,p.nw)>=p.nw,revDone=due===0;
   return{p,due,newN:r.nw,newT:p.nw,newDone,revDone,items,ticked,all:(newDone?1:0)+(revDone?1:0)+ticked,tot:items+2}}
 function bumpNew(){dayRec().nw++;try{petTick("new");petTick("bird")}catch(e){};renderPlanBar();checkPlanDone()}
-function checkPlanDone(){const s=planStats(),r=dayRec();if(s.all>=s.tot&&!r.full){r.full=1;petReward(5,2,"Full plan day");save();setTimeout(()=>{try{celebrate("🎯","Today's plan complete!","Every goal for today is done")}catch(e){}},400)}}
+function checkPlanDone(){const s=planStats(),r=dayRec();if(s.all>=s.tot&&!r.full){r.full=1;try{logDay("f")}catch(e){};petReward(5,2,"Full plan day");save();setTimeout(()=>{try{celebrate("🎯","Today's plan complete!","Every goal for today is done")}catch(e){}},400)}}
 function renderPlanBar(){const b=$("planBar");if(!b)return;const s=planStats(),days=examDays();
   b.innerHTML=`<span class="pb-ring" style="--p:${s.all/s.tot*100}"><b>${s.all}/${s.tot}</b></span>
     <span class="pb-t"><b>Today's plan</b><span>🆕 ${Math.min(s.newN,s.newT)}/${s.newT} new · 🔁 ${s.due} due · ✅ ${s.ticked}/${s.items} tasks</span></span>
@@ -2402,7 +2437,7 @@ $("spell").addEventListener("submit",e=>{e.preventDefault();if(answered||!cur)re
   if(!v){i.focus();return}answered=true;const ok=v===cur.w;i.className=ok?"right":"wrong";i.disabled=true;if(!ok)i.value=v+"  →  "+cur.w;afterAnswer(ok)});
 $("spell").addEventListener("click",e=>e.stopPropagation());
 function flip(){if(!cur)return;$("card").classList.toggle("flipped");sfx("flip");vib(6)}
-function rate(r){if(!cur)return;{const d=dayRec();if(r!==0&&S.st[cur.w]){try{petTick("review")}catch(e){}}d.intro=d.intro||[];d.got=d.got||[];const w=cur.w;if(!S.st[w]&&!d.intro.includes(w))d.intro.push(w);if(r!==0&&d.intro.includes(w)&&!d.got.includes(w)){d.got.push(w);bumpNew()}}const now=Date.now(),old=S.st[cur.w],st=old?{...old}:{b:0};
+function rate(r){if(!cur)return;try{logDay("c")}catch(e){};{const d=dayRec();if(r!==0&&S.st[cur.w]){try{petTick("review")}catch(e){}}d.intro=d.intro||[];d.got=d.got||[];const w=cur.w;if(!S.st[w]&&!d.intro.includes(w))d.intro.push(w);if(r!==0&&d.intro.includes(w)&&!d.got.includes(w)){d.got.push(w);bumpNew()}}const now=Date.now(),old=S.st[cur.w],st=old?{...old}:{b:0};
   if(r===0){if(old&&old.b>=2)st.re=1;st.b=0;st.due=now+INT[0];queue.splice(Math.min(3,queue.length),0,cur)}
   else{st.b=okBox(cur);st.due=now+INT[st.b];delete st.re}
   S.st[cur.w]=st;S.today++;S.total++;touchStreak();addXP(5);vib(12);
@@ -2647,7 +2682,7 @@ function renderMine(){const L=$("mineList");L.innerHTML="";
 function renderProfile(){const P=$("profile");const _l=LV(),lvl=_l.L,into=_l.into,need=_l.need;
   const a=all(),sb=statusBar(a),log=S.log||[];
   const avg=log.length?Math.round(log.reduce((t,x)=>t+x.s,0)/log.length):null;
-  P.innerHTML=`${progressHTML()}<div class="lvlcard"><div class="bigring" style="--p:${into/need*100}"><div>${lvl}</div></div>
+  P.innerHTML=`<div class="panel calp"><div class="rowb"><h3 style="margin:0">🔥 ${S.streak}-day streak</h3><button class="ghost sm" id="calOpen">Calendar</button></div>${calHTML(new Date(),1)}</div>${progressHTML()}<div class="lvlcard"><div class="bigring" style="--p:${into/need*100}"><div>${lvl}</div></div>
     <div><div style="font:800 20px var(--display)">Level ${lvl}</div><div class="note">${S.xp} XP · ${need-into} XP to next level (each level needs more)</div>
     <div class="note">Correct quiz +10 · Review +5 · Writing = score ÷ 10</div></div></div>
     <div class="tiles"><div class="tile"><b>🔥 ${S.streak}</b><span>Day streak</span></div><div class="tile"><b>${a.length-sb.n.new}</b><span>Words studied</span></div><div class="tile"><b>${avg??"–"}</b><span>Avg writing score</span></div></div>
@@ -2674,6 +2709,7 @@ function renderProfile(){const P=$("profile");const _l=LV(),lvl=_l.L,into=_l.int
     <div class="panel"><div class="rowb"><h3>Start over</h3><button class="danger" id="reset">Reset</button></div><div id="resetQ" hidden class="rowb"><span class="note">Delete all progress, XP, saved words and AI words?</span><button class="danger" id="resetYes">Confirm</button></div></div>
     <p class="note">Progress is stored on this device only.</p>`;
   wireProgress(P);reminderPanel();
+  $("calOpen").onclick=openCal;
   $("goalSel").onchange=e=>{S.goal=+e.target.value;save();header()};
   $("mixSel").onchange=e=>{S.mix=e.target.value;save()};
   $("sndSel").onchange=e=>{S.sound=e.target.value==="1";save();sfx("ok")};
@@ -3213,6 +3249,7 @@ setTimeout(()=>{const t=sharedText();if(t)magic(t)},0);
 /* ---------- boot ---------- */
 fillFilter();header();buildQueue();next();
 
+$("streakStat").onclick=openCal;
 $("planBar").onclick=e=>{if(e.target.closest(".pb-pet"))openPet();else openPlan()};renderPlanBar();
 </script>
 </body>
