@@ -2251,8 +2251,9 @@ function goalTarget(){if(S.filter!=="plan")return S.goal;const r=dayRec();if(r.d
 function newLeft(){return Math.max(0,planDay().nw-dayRec().nw)}
 function dueAll(){const now=Date.now();return uniq(all()).filter(c=>!S.known.includes(c.w)&&S.st[c.w]&&S.st[c.w].due<=now)}
 function planPool(){const a=uniq(all()).filter(c=>!S.known.includes(c.w)&&!S.st[c.w]),sh=x=>x.sort(()=>Math.random()-.5);
-  const L=sh(a.filter(c=>c.deck===LISTEN_DECK)),C=sh(a.filter(c=>c.deck==="cambridge")),
-    H=sh(a.filter(c=>c.deck!==LISTEN_DECK&&c.deck!=="cambridge"&&["B2","C1","C2"].includes(levelOf(c))));
+  const cam=new Set(cardsFor("cambridge").map(c=>c.w)),lis=new Set(cardsFor(LISTEN_DECK).map(c=>c.w));
+  const C=sh(a.filter(c=>cam.has(c.w))),L=sh(a.filter(c=>!cam.has(c.w)&&lis.has(c.w))),
+    H=sh(a.filter(c=>!cam.has(c.w)&&!lis.has(c.w)&&["B2","C1","C2"].includes(levelOf(c))));
   // your Cambridge notes first, then the Listening hard words, then other B2+ words
   return C.concat(L,H)}
 function planQueue(){const due=dueAll().sort((a,b)=>S.st[a.w].due-S.st[b.w].due),nw=planPool().slice(0,newLeft()),q=[];
