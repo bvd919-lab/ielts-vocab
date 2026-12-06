@@ -2128,7 +2128,7 @@ Give up to 8 wording items (focus on word choice that sounds translated from Tha
     const res={tr:half(r.tr),cc:half(r.cc),lr:half(r.lr),gra:half(r.gra),sum:String(r.summary_th||""),str:(r.strengths_th||[]).slice(0,3).map(String),
       wd:(r.wording||[]).slice(0,8),gr:(r.grammar||[]).slice(0,6),used:(r.used||[]).map(String),tips:(r.tips_th||[]).slice(0,3).map(String),imp:String(r.improved||""),n,at:Date.now()};
     res.ov=overall(res);const prev=s.res?.ov;s.hist=(s.hist||[]).concat(res.ov);s.res=res;s.prev=prev;save();
-    addXP(30);petReward(3,0,"Essay checked");planAuto("write");PR.step=4;renderPrac();
+    addXP(30);petReward(3,0,"Essay checked");planAuto("write");if(a.t===1)planAuto("write1");PR.step=4;renderPrac();
     setTimeout(()=>{if(prev!=null&&res.ov>prev){sfx("fanfare");confetti(140);celebrate("📈",`Band ${prev} → ${res.ov}`,"Your rewrite scored higher!")}else{sfx("level");confetti(70)}},300)}
   catch(e){btn.disabled=false;btn.textContent="✨ Check with AI";if(e?.code!=="cancelled")toast(errMsg(e))}}
 function renderWrResult(a,box){const s=wpS(a.id),r=s.res;if(!r){PR.step=3;return renderWr()}
@@ -2363,28 +2363,31 @@ function petTick(kind){if(kind==="new"){addCoins(10);mcount("new")}if(kind==="re
 /* ===== Today's plan: daily goals, exam countdown, Cambridge test tracker ===== */
 const PLANS={light:{n:"Light",h:"~1 h a day",nw:10},medium:{n:"Medium",h:"~2 h a day",nw:15},heavy:{n:"Heavy",h:"~3 h a day",nw:20}};
 const LISTEN_DECK="i-listen";
-function planDay(){const d=new Date().getDay(),p=S.plan||"heavy";
-  if(d===0)return{kind:"Rest day",nw:Math.round(PLANS[p].nw/2),items:[["listen","🎧","Optional: 1 Listening part (10 min)","Easy day — reviews and a few new words only"]]};
-  if(d===6)return{kind:"Mock test day",nw:PLANS[p].nw,items:[
-    ["listen","🎧","Full Cambridge Listening test (40 min)","Then write every new word into your notes and 📷 Scan them in"],
-    ["read","📖","Full Cambridge Reading test (60 min)","Mark it, then check why each wrong answer was wrong"],
-    ["write","✍️","Writing Task 1 + Task 2, timed (60 min)","Send it for marking"],
-    ...(p==="heavy"?[["speak","🗣️","Speaking mock: Parts 1–3 (15 min, recorded)","Listen back and note mistakes"]]:[])]};
-  const W={1:"Task 2 (40 min)",2:"Task 1 (20 min)",3:"Task 2 (40 min)",4:"Task 1 (20 min)",5:"Rewrite this week's essay"}[d];
-  if(p==="light")return{kind:"Weekday",nw:10,items:[
-    ["listen","🎧","1 Listening part (10 min)","Section 3 or 4 for harder vocabulary"],
-    ...(d===2||d===4?[["read","📖","1 Reading passage (20 min)","Timed, then check mistakes"]]:[]),
-    ...(d===1||d===3?[["write","✍️","Writing "+W,"Short and focused is fine"]]:[])]};
-  if(p==="medium")return{kind:"Weekday",nw:15,items:[
-    ["listen","🎧","2 Listening parts (20 min)","Write down words you miss, check spelling"],
-    ["read","📖","1 Reading passage (20 min)","Timed, then check every mistake"],
-    ...(d%2===1?[["write","✍️","Writing "+W,"In the app: Explore → IELTS Practice → Writing"]]:[]),
-    ["speak","🗣️","Speaking 10 min: 1 Part 2 cue card aloud",""]]};
-  return{kind:"Weekday",nw:20,items:[
-    ["listen","🎧","1 full Listening test, 4 parts (40 min)","Check answers with the audioscript; copy new words"],
-    ["read","📖","1 Reading passage (20 min) + review mistakes",""],
-    ["write","✍️","Writing "+W,"In the app: Explore → IELTS Practice → Writing"],
-    ["speak","🗣️","Speaking 15 min: Part 2 cue card + Part 3, recorded",""]]}}
+/* Today's tasks follow the IELTS tracker (Plan A, 30 Nov 2026 – 7 Apr 2027): Dec Writing · Jan Speaking · Feb Reading+Listening · Mar–Apr mocks */
+const TR_START=new Date(2026,10,30);
+const TR_PHASE={dec:"December focus: Writing",jan:"January focus: Speaking",feb:"February focus: Reading + Listening",mock:"March–April: weekly mock tests"};
+const TR_MAIN={dec:[["Read essay feedback + note 3 repeated mistakes","Write each mistake and the corrected sentence in your notebook","main"],["Writing Task 1: overview + 1 body paragraph","Overview = 2 sentences, no numbers; body has compared figures (~80–100 words)","write"],["Plan 2–3 Task 2 questions","Thesis + 2 ideas with reasons/examples, ~10 min each","main"],["Writing Task 2: 1 body paragraph","Topic sentence → explain → example (~100–120 words)","write"],["Grammar lesson in Udemy","1–2 lessons from your priority list (-s, verb to be, confusing words) + exercises","main"]],
+  jan:[["Speaking Part 1: record 5 questions","2–3 sentences each: answer + reason + example","main"],["Speaking Part 2: talk 2 min ×2","Two cue cards, 1 min prep, record yourself","main"],["Speaking Part 1: record 5 questions","2–3 sentences each: answer + reason + example","main"],["Speaking Part 2: talk 2 min ×2","Two cue cards, 1 min prep, record yourself","main"],["Listen to your recordings + note mistakes","At least 3 mistakes, then say those sentences again correctly","main"]],
+  feb:[["Reading drill: True / False / Not Given","One set, then check why each wrong answer was wrong","main"],["Listening drill: map / plan labelling","One map question set","main"],["Reading drill: Matching headings","One set + check mistakes","main"],["Listening drill: multiple choice","One set + check with the audioscript","main"],["Your weakest question type","Use your notebook: drill the type you got wrong most","main"]],
+  mock:Array(5).fill(["Practise your lowest part from the mock","Use last Saturday's mock scores","main"])};
+const TR_SAT={dec:[["Fix last week's Writing using the feedback","Rewrite the parts that were marked","sat1"],["Writing Task 2 + send for checking","40 min, 250+ words: plan 5 · write 30 · check 5","write"],["Reading, timed + go through every mistake","Score + reason for each wrong answer","sat3"],["Listening 2 Parts + review vocab","Listen once, check, replay with the audioscript","listen"]],
+  jan:[["Speak again using the feedback","Redo last week's answers","sat1"],["Speaking Parts 1–3, recorded + send for checking","Full mini test","sat2"],["Reading, timed + go through every mistake","Score + reason for each wrong answer","sat3"],["Listening 2 Parts + review vocab","Listen once, check, replay with the audioscript","listen"]],
+  feb:[["Full Listening test (4 Parts)","Cambridge test, one listen only","listen"],["Full Reading test (3 passages)","Cambridge test, timed","read"],["Go through every mistake","Write the reason for each one","sat3"],["Writing Task 2 + send for checking","40 min, 250+ words","write"]],
+  mock:[["Mock: Listening","Full test, exam conditions","listen"],["Mock: Reading","60 min, exam conditions","read"],["Mock: Writing Task 1 + 2 (60 min)","Send Task 2 for checking","write"],["Mark the mock + note weak parts","Convert to bands (30/40 ≈ 7.0) and pick next week's target","sat4"]]};
+function trPhase(dt){return dt.getFullYear()===2026?"dec":({0:"jan",1:"feb"})[dt.getMonth()]||"mock"}
+function planDay(){const now=new Date(),wd=(now.getDay()+6)%7,ph=trPhase(now),wk=Math.floor((new Date(now.getFullYear(),now.getMonth(),now.getDate())-TR_START)/6048e5),p=S.plan||"heavy";
+  const it=(k,ic,t,sub)=>[k,ic,t,sub];
+  if(wd<5){const m=TR_MAIN[ph][wd];return{kind:TR_PHASE[ph],nw:PLANS[p].nw,items:[
+    it("read","📖","Reading: 1 passage (20 min)","Cambridge, timed · no blanks · write your score x/13"),
+    it("listen","🎧","Listening: 1 Part (20 min)","Listen once → check (spelling counts) → replay with the audioscript"),
+    it(m[2],ph==="dec"?"✍️":ph==="jan"?"🗣️":"🎯",m[0]+" (30 min)",m[1])]}}
+  if(wd===5){const sat=TR_SAT[ph].map(x=>x.slice());if(now.getFullYear()===2026&&now.getMonth()===11&&now.getDate()===5)sat[0]=["Writing Task 1, full + send for checking","150+ words in 20 min","write1"];
+    return{kind:TR_PHASE[ph]+" · Saturday (~4 h)",nw:PLANS[p].nw,items:sat.map(([t,sub,k],n)=>it(k,["✍️","📝","📖","🎧"][n],t+" (60 min)",sub))}}
+  const sun1=ph==="dec"?["Rewrite yesterday's Task 2 using the feedback","Then write 1 new paragraph using the fixes"]:ph==="mock"?["Fix your weak point from the mock","60 min on your lowest part"]:wk%2===0?["Redo this week's focus work using the feedback",ph==="jan"?"Speak the answers again":"Redo wrong questions without the answer key"]:["Writing Task 2 (keep Writing fresh)","40 min, 250+ words, send if you want feedback"];
+  return{kind:TR_PHASE[ph]+" · Sunday (~2.5 h)",nw:Math.round(PLANS[p].nw/2),items:[
+    it("sun1","🔧",sun1[0]+" (60 min)",sun1[1]),
+    it("speak","🗣️","Speaking Parts 2–3: record 2 topics (60 min)","2-min talk + 2–3 follow-up questions each"),
+    it("plan","🗓️","Review the week's words + plan next week (30 min)","Prepare next week's books and questions")]}}
 const dayRec=()=>{if(!S.pd||S.pd.day!==todayStr)S.pd={day:todayStr,nw:0,ck:{},full:0};return S.pd};
 function goalTarget(){if(S.filter!=="plan")return S.goal;const r=dayRec();if(r.due0==null){r.due0=dueAll().length;save()}return planDay().nw+r.due0}
 function newLeft(){return Math.max(0,planDay().nw-dayRec().nw)}
@@ -2423,7 +2426,7 @@ function renderPlan(){const box=$("planBox");if(!box)return;const s=planStats(),
   const camDone=CAM_BOOKS.reduce((t,b)=>t+[1,2,3,4].filter(x=>S.cam[camKey(b,x)]).length,0),camLeft=CAM_BOOKS.length*4-camDone,weeks=days!=null?Math.max(1,days/7):null;
   const row=(done,ic,t,sub,act)=>`<div class="pl-row${done?" pl-done":""}">${act||`<span class="pl-ck">${done?"✓":""}</span>`}<span class="pl-ic">${ic}</span><span class="pl-t"><b>${esc(t)}</b>${sub?`<span>${esc(sub)}</span>`:""}</span></div>`;
   box.innerHTML=`<div class="pl-hero"><div><div class="note">IELTS Academic · target ${esc(S.target||"7.5")}</div><div class="pl-big">${days!=null?days+" days to go":"Set your exam date"}</div>
-      <div class="note">${s.p.kind} · ${PLANS[p].n} plan (${PLANS[p].h})</div></div><span class="pb-ring big" style="--p:${s.all/s.tot*100}"><b>${s.all}/${s.tot}</b></span></div>
+      <div class="note">${esc(s.p.kind)} · from your IELTS tracker</div></div><span class="pb-ring big" style="--p:${s.all/s.tot*100}"><b>${s.all}/${s.tot}</b></span></div>
     <h3 class="sech">Today</h3>
     <div class="pl-list">
       ${row(s.newDone,"🆕",`Learn ${s.newT} new words (${Math.min(s.newN,s.newT)}/${s.newT})`,"📘 Cambridge first (+ up to 10 Cambridge reviews a day), then 🎧 Listening hard words")}
@@ -2435,7 +2438,7 @@ function renderPlan(){const box=$("planBox");if(!box)return;const s=planStats(),
     <div class="panel">
       <div class="rowb"><span>📚 Words learned</span><b>${learned}${byExam?` → ~${byExam} by exam day`:""}</b></div>
       <div class="rowb"><span>📘 Cambridge tests done</span><b>${camDone}/${CAM_BOOKS.length*4}</b></div>
-      ${weeks?`<div class="note">To finish books 11–19 before the exam: about <b>${Math.ceil(camLeft/weeks*10)/10}</b> tests a week. ${p==="heavy"?"Heavy plan: 1 Listening test each weekday + full tests on Saturday covers this.":"Do at least the Saturday mock test every week."}</div>`:""}
+      ${weeks?`<div class="note">To finish books 11–19 before the exam: about <b>${Math.ceil(camLeft/weeks*10)/10}</b> tests a week. Saturday sessions and the weekday Reading/Listening practice come from these books.</div>`:""}
       <div class="camgrid"><span></span>${[1,2,3,4].map(t=>`<span class="note">T${t}</span>`).join("")}
         ${CAM_BOOKS.map(b=>`<span class="note">C${b}</span>${[1,2,3,4].map(t=>`<button class="cam${S.cam[camKey(b,t)]?" on":""}" data-c="${camKey(b,t)}" aria-label="Cambridge ${b} Test ${t}">${S.cam[camKey(b,t)]?"✓":""}</button>`).join("")}`).join("")}</div>
       <div class="note">Tap a box when you finish that test.</div>
@@ -2444,8 +2447,8 @@ function renderPlan(){const box=$("planBox");if(!box)return;const s=planStats(),
     <div class="panel">
       <div class="rowb"><span>Exam date</span><input type="date" id="plExam" value="${esc(S.exam||"")}"></div>
       <div class="rowb"><span>Target band</span><select id="plTarget">${["6.5","7.0","7.5","8.0"].map(v=>`<option${v===(S.target||"7.5")?" selected":""}>${v}</option>`).join("")}</select></div>
-      <div class="rowb"><span>Study plan</span><select id="plPlan">${Object.entries(PLANS).map(([k,v])=>`<option value="${k}"${k===p?" selected":""}>${v.n} · ${v.h} · ${v.nw} new words</option>`).join("")}</select></div>
-      <div class="note">From band 5 to 7.5 takes roughly 500 hours of focused study. The Heavy plan is the one that fits that goal by April.</div>
+      <div class="rowb"><span>New words a day</span><select id="plPlan">${Object.entries(PLANS).map(([k,v])=>`<option value="${k}"${k===p?" selected":""}>${v.nw} new words</option>`).join("")}</select></div>
+      <div class="note">Daily tasks follow your IELTS tracker (Plan A): weekdays ~80 min, Saturday ~4 h, Sunday ~2.5 h. Dec Writing · Jan Speaking · Feb Reading + Listening · Mar–Apr weekly mocks.</div>
     </div>`;
   box.querySelectorAll(".tick").forEach(b=>b.onclick=()=>{const k=b.dataset.k;r.ck[k]=!r.ck[k];if(r.ck[k]){sfx("ok");vib(8);r.rw=r.rw||{};if(!r.rw[k]){r.rw[k]=1;petReward(2,1,"Task done")}}save();renderPlan();renderPlanBar();checkPlanDone()});
   box.querySelectorAll(".cam").forEach(b=>b.onclick=()=>{const k=b.dataset.c;if(S.cam[k])delete S.cam[k];else{S.cam[k]=1;sfx("coin")}save();renderPlan()});
