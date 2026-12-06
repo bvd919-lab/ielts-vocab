@@ -350,6 +350,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 .rq{line-height:1.6}.rqh{font:700 14px var(--display);margin-top:6px}.rqi{display:flex;gap:8px;align-items:baseline}.rqn{font:800 13px var(--display);color:var(--muted);min-width:18px}
 .rfb{font-size:13px;margin:-2px 0 4px 26px}.rfb .v{color:var(--confident);font-weight:700}.lnk{background:none;color:var(--learning);text-decoration:underline;font:inherit;padding:0}
 .ghost.sm{padding:6px 12px;font-size:13px}
+.bands{display:flex;gap:6px}.bands button{flex:1;background:var(--surface-2);color:var(--muted);border-radius:12px;padding:8px 0;font:800 14px var(--display)}.bands button.on{background:linear-gradient(90deg,var(--ai-a),var(--ai-b));color:#fff}
 .calbox{display:flex;flex-direction:column;gap:12px}
 .calstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.calstats div{background:var(--surface-2);border-radius:14px;padding:10px;display:flex;flex-direction:column;align-items:center}.calstats b{font:800 20px var(--display)}.calstats span{font-size:11.5px;color:var(--muted)}
 .calhead{display:flex;align-items:center;justify-content:space-between}.calhead b{font:800 17px var(--display)}.calhead .ib{font-size:26px}
@@ -2057,6 +2058,22 @@ function renderPrac(){clearInterval(prTimer);const B=$("prBody");B.innerHTML="";
   L.querySelectorAll(".art").forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(b.classList.contains("lock")){sfx("again");toast("Finish the article before first");return}
     PR.mode=PR.tab.startsWith("w")?"wr":"rd";PR.i=i;PR.step=PR.mode==="wr"?wStep(i):1;renderPrac()})}
 const fmtSecs=s=>s?Math.floor(s/60)+":"+String(s%60).padStart(2,"0"):"";
+/* ---- model answers at other bands (AI rewrite of the built-in 7.5 model, cached) ---- */
+const WBANDS=["6.0","7.0","7.5","8.0","9.0"];
+const BAND_NOTE={"6.0":"Band 6: clear but simple, some repetition and small errors","7.0":"Band 7: clear position, good range, a few slips","7.5":"Band 7.5: built-in model written for this app","8.0":"Band 8: wide range, natural collocations, rare errors","9.0":"Band 9: fully natural, precise and sophisticated, no errors"};
+async function bandModel(a,band,task,ch){S.wpb=S.wpb||{};const key=a.id+"|"+band;if(S.wpb[key])return S.wpb[key];const sample=getSampleSafe();if(!sample)throw{code:"nokey"};
+  const prompt=`Rewrite this IELTS Academic Writing Task ${a.t} model answer so that it is a realistic band ${band} answer according to the official IELTS band descriptors. Keep the same task, ideas and structure, ${a.t===1?"160-200":"260-300"} words.
+${band==="9.0"?"Band 9: fully natural and precise, sophisticated but not showy vocabulary, flexible complex grammar, no errors at all.":band==="8.0"?"Band 8: wide natural range, skilful collocations, only rare minor slips.":band==="6.0"?"Band 6: relevant and organised but more general ideas, simpler and sometimes repetitive vocabulary, a few grammar errors that do not block meaning.":"Band 7: clear position, a good range of vocabulary with some less common items, mostly accurate grammar."}
+Task: ${task}${ch?"\nChart data: "+JSON.stringify(ch):""}
+Original (band 7.5):
+"""${wrParse(a).plain}"""
+Reply with JSON only: {"essay":"the rewritten answer, paragraphs separated by blank lines","phrases":[{"p":"8-10 useful phrases copied EXACTLY from your essay (2-6 words each)","th":"Thai meaning","en":"short English meaning"}]}`;
+  const r=await sample.json(prompt,{modelTier:"default"});if(!r||!r.essay)throw{code:"invalid_json"};
+  const ph=(r.phrases||[]).filter(x=>x&&x.p&&String(r.essay).includes(x.p)).slice(0,10).map(x=>({p:String(x.p),key:"",th:String(x.th||""),en:String(x.en||""),bad:""}));
+  S.wpb[key]={essay:String(r.essay),ph};save();return S.wpb[key]}
+function bandHTML(m){let html=esc(m.essay);m.ph.forEach((ph,i)=>{const e=esc(ph.p);const at=html.indexOf(e);if(at>=0)html=html.slice(0,at)+`<button class="ph" data-i="${i}">${e}</button>`+html.slice(at+e.length)});
+  return html.split(/\n\s*\n|\n/).filter(x=>x.trim()).map(p=>`<p>${p}</p>`).join("")}
+function bandChips(cur,id){return`<div class="bands" id="${id}">${WBANDS.map(b=>`<button class="${b===cur?"on":""}" data-b="${b}">${b}</button>`).join("")}</div>`}
 /* ---- Writing article ---- */
 function renderWr(){const a=WR[PR.i],s=wpS(a.id),B=$("prBody"),P=wrParse(a);$("prTitle").textContent=`Task ${a.t} · Article ${wNum(PR.i)}`;
   const top=document.createElement("div");top.className="wtop";
@@ -2068,12 +2085,21 @@ function renderWr(){const a=WR[PR.i],s=wpS(a.id),B=$("prBody"),P=wrParse(a);$("p
     pop.innerHTML=`<button class="ib x" aria-label="Close">✕</button><b>${esc(ph.p)}</b> <button class="ib say">🔊</button><div>${esc(ph.th)}</div><div class="note">${esc(ph.en)}</div>${ph.bad?`<div class="bad">❌ ${esc(ph.bad)}</div><div class="good">✅ ${esc(ph.p)}</div>`:""}<button class="ghost sv"${saved?" disabled":""}>${saved?"✓ Saved":"＋ Save to ✍️ Writing phrases"}</button>`;
     pop.hidden=false;pop.querySelector(".x").onclick=()=>pop.hidden=true;pop.querySelector(".say").onclick=()=>speak(ph.p);pop.querySelector(".sv").onclick=e=>{savePhrase(a,ph);e.target.disabled=true;e.target.textContent="✓ Saved"}};
   const task=(q,ch)=>`<div class="tq"><div class="note">${a.t===1?"Writing Task 1 · 20 min · at least 150 words":"Writing Task 2 · 40 min · at least 250 words"}</div><div>${esc(q)}${a.t===1?" Summarise the information by selecting and reporting the main features, and make comparisons where relevant.":""}</div>${chartHTML(ch)}</div>`;
-  if(PR.step===1){box.innerHTML=`${task(a.q,a.ch)}<div class="rowb"><h3 class="sech" style="margin:0">Band 7.5 model answer</h3><button class="ghost sm" id="wSay">🔊 Listen</button></div>
-      <div class="essay">${wrHTML(a)}</div><div class="note">Tap a highlighted phrase to see what it means and the mistake Thai learners often make.</div>
+  if(PR.step===1){const band=S.wband||"7.5";box.innerHTML=`${task(a.q,a.ch)}<div class="rowb"><h3 class="sech" style="margin:0">Band ${band} model answer</h3><button class="ghost sm" id="wSay">🔊 Listen</button></div>
+      ${bandChips(band,"wBands")}<div class="note">${BAND_NOTE[band]}</div>
+      <div class="essay" id="wEssay">${band==="7.5"?wrHTML(a):`<div class="thinking">Writing the band ${band} version…</div>`}</div><div class="note">Tap a highlighted phrase to see what it means${band==="7.5"?" and the mistake Thai learners often make":""}.</div>
       <button class="ghost" id="wSaveAll">＋ Save all ${P.ph.length} phrases</button><button class="primary" id="wNext">Next: fill the phrases →</button>`;
-    box.querySelectorAll(".ph").forEach(b=>b.onclick=()=>showPh(+b.dataset.i));
-    $("wSay").onclick=()=>speak(P.plain);
-    $("wSaveAll").onclick=e=>{P.ph.forEach(ph=>savePhrase(a,ph,true));e.target.disabled=true;e.target.textContent="✓ Saved to ✍️ Writing phrases";sfx("coin");toast("Saved. They'll come back in your daily cards")};
+    box.querySelectorAll("#wBands button").forEach(b=>b.onclick=()=>{S.wband=b.dataset.b;save();sfx("pop");renderPrac()});
+    let curPh=P.ph,curText=P.plain;
+    const wirePh=()=>box.querySelectorAll("#wEssay .ph").forEach(b=>b.onclick=()=>showPhX(curPh[+b.dataset.i]));
+    const showPhX=ph=>{const saved=(S.extra.wphr||[]).some(c=>c.w===ph.p);sfx("pop");
+      pop.innerHTML=`<button class="ib x" aria-label="Close">✕</button><b>${esc(ph.p)}</b> <button class="ib say">🔊</button><div>${esc(ph.th)}</div><div class="note">${esc(ph.en)}</div>${ph.bad?`<div class="bad">❌ ${esc(ph.bad)}</div><div class="good">✅ ${esc(ph.p)}</div>`:""}<button class="ghost sv"${saved?" disabled":""}>${saved?"✓ Saved":"＋ Save to ✍️ Writing phrases"}</button>`;
+      pop.hidden=false;pop.querySelector(".x").onclick=()=>pop.hidden=true;pop.querySelector(".say").onclick=()=>speak(ph.p);pop.querySelector(".sv").onclick=e=>{savePhrase(a,ph);e.target.disabled=true;e.target.textContent="✓ Saved"}};
+    wirePh();
+    if(band!=="7.5")bandModel(a,band,a.q,a.ch).then(m=>{if(PR.mode!=="wr"||PR.step!==1||!$("wEssay"))return;curPh=m.ph;curText=m.essay;$("wEssay").innerHTML=bandHTML(m);wirePh();$("wSaveAll").textContent=`＋ Save all ${m.ph.length} phrases`})
+      .catch(e=>{if($("wEssay"))$("wEssay").innerHTML=`<p>${e?.code==="nokey"?NOAI:esc(errMsg(e))}</p>`});
+    $("wSay").onclick=()=>speak(curText);
+    $("wSaveAll").onclick=e=>{curPh.forEach(ph=>savePhrase(a,ph,true));e.target.disabled=true;e.target.textContent="✓ Saved to ✍️ Writing phrases";sfx("coin");toast("Saved. They'll come back in your daily cards")};
     $("wNext").onclick=()=>{s.r=1;save();PR.step=2;renderPrac()};return}
   if(PR.step===2){const prev=s.f?.a||{};box.innerHTML=`<p class="note">The key words are missing. Fill them in from memory, then check. The first letter is shown.</p><div class="essay fill">${wrHTML(a,"fill")}</div>
       <div id="fRes"></div><button class="primary" id="fChk">Check</button>`;
@@ -2140,9 +2166,18 @@ function renderWrResult(a,box){const s=wpS(a.id),r=s.res;if(!r){PR.step=3;return
     ${r.gr.length?`<h3 class="sech">🔧 Grammar</h3>${r.gr.map(x=>`<div class="fix"><div class="bad">${esc(x.you||"")}</div><div class="good">${esc(x.better||"")}</div><div class="note">${esc(x.why_th||"")}</div></div>`).join("")}`:""}
     <div class="panel"><b>✅ Phrases from the model you used: ${r.used.length}/${wrParse(a).ph.length}</b>${r.used.length?`<div class="note">${r.used.map(esc).join(" · ")}</div>`:""}</div>
     ${r.tips.length?`<div class="panel"><b>How to reach band 7+</b>${r.tips.map(x=>`<div class="note">• ${esc(x)}</div>`).join("")}</div>`:""}
-    ${r.imp?`<button class="ghost" id="wImp">Show band 7.5 version</button><div class="essay" id="wImpT" hidden>${r.imp.split(/\n+/).map(p=>`<p>${esc(p)}</p>`).join("")}</div>`:""}
+    ${r.imp?`<h3 class="sech">Your essay, improved</h3>${bandChips(S.wimpb||"7.5","wImpB")}<div class="essay" id="wImpT">${r.imp.split(/\n+/).map(p=>`<p>${esc(p)}</p>`).join("")}</div>`:""}
     <div class="trow"><button class="ghost" id="wRe" style="flex:1">✏️ Rewrite</button><button class="primary" id="wNx" style="flex:1">${wNext(PR.i)>=0?"Next article →":"All articles"}</button></div>`;
-  if($("wImp"))$("wImp").onclick=e=>{$("wImpT").hidden=!$("wImpT").hidden;e.target.textContent=$("wImpT").hidden?"Show band 7.5 version":"Hide band 7.5 version"};
+  const showImp=async band=>{const el=$("wImpT");if(!el)return;r.imps=r.imps||{};
+    if(band==="7.5"){el.innerHTML=r.imp.split(/\n+/).map(p=>`<p>${esc(p)}</p>`).join("");return}
+    if(r.imps[band]){el.innerHTML=r.imps[band].split(/\n+/).map(p=>`<p>${esc(p)}</p>`).join("");return}
+    el.innerHTML=`<div class="thinking">Rewriting your essay at band ${band}…</div>`;
+    try{const sample=getSampleSafe();if(!sample)throw{code:"nokey"};
+      const out=await sample.json(`Rewrite this IELTS Writing Task ${a.t} answer at a realistic band ${band} (official descriptors). Keep the writer's own ideas and structure, ${a.t===1?"160-200":"260-300"} words.${band==="9.0"?" Band 9: fully natural, precise, sophisticated, no errors.":""}\nTask: ${a.q2}\nAnswer:\n"""${s.essay||""}"""\nReply with JSON only: {"essay":"the rewritten answer, paragraphs separated by blank lines"}`,{modelTier:"default"});
+      if(!out||!out.essay)throw{code:"invalid_json"};r.imps[band]=String(out.essay);save();if($("wImpT")&&(S.wimpb||"7.5")===band)$("wImpT").innerHTML=r.imps[band].split(/\n+/).map(p=>`<p>${esc(p)}</p>`).join("")}
+    catch(e){el.innerHTML=`<p>${e?.code==="nokey"?NOAI:esc(errMsg(e))}</p>`}};
+  box.querySelectorAll("#wImpB button").forEach(b=>b.onclick=()=>{S.wimpb=b.dataset.b;save();box.querySelectorAll("#wImpB button").forEach(x=>x.classList.toggle("on",x===b));sfx("pop");showImp(b.dataset.b)});
+  if($("wImpT")&&(S.wimpb||"7.5")!=="7.5")showImp(S.wimpb);
   $("wRe").onclick=()=>{PR.step=3;renderPrac();setTimeout(()=>$("wTxt")?.focus(),100)};
   $("wNx").onclick=()=>{const j=wNext(PR.i);if(j>=0){PR.i=j;PR.step=wStep(j)}else PR.mode="list";renderPrac()}}
 /* ---- Reading article ---- */
