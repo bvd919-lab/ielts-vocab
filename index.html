@@ -398,6 +398,13 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 .pl-ic{font-size:20px;flex:none}.pl-t{display:flex;flex-direction:column;min-width:0}.pl-t b{font:700 14px var(--display)}.pl-t span{font-size:12px;color:var(--muted)}
 .camgrid{display:grid;grid-template-columns:36px repeat(4,1fr);gap:5px;align-items:center}
 .cam{height:28px;border-radius:8px;background:var(--surface-3);font:800 13px var(--display);color:#0f2a1a}.cam.on{background:var(--confident)}
+.cam{color:var(--muted)}.cam.on{color:#0f2a1a}.cam.sel{outline:2px solid var(--accent,#8b7bff);outline-offset:1px}
+.cam.half{display:grid;grid-template-columns:1fr 1fr;padding:0;overflow:hidden;font-size:11px}.cam.half span{display:flex;align-items:center;justify-content:center;height:100%}.cam.half span+span{border-left:1px solid rgba(255,255,255,.08)}.cam.half span.on{background:var(--confident);color:#0f2a1a}
+.camsum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:6px 0}.cs{background:var(--surface-2);border-radius:10px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}.cs b{font:800 20px var(--display)}.cs .note{font-size:10.5px;margin:0}
+.camtabs{display:flex;gap:6px;margin:10px 0 8px}.camtabs button{flex:1;padding:7px 0;border-radius:999px;background:var(--surface-2);color:var(--muted);font:700 12px var(--display);border:0}.camtabs button.on{background:var(--surface-3);color:var(--fg)}
+.camsw{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}.camsw::-webkit-scrollbar{display:none}.campg{flex:0 0 100%;scroll-snap-align:start;min-width:0}
+.camdots{display:flex;justify-content:center;gap:6px;margin:8px 0}.camdots i{width:6px;height:6px;border-radius:50%;background:var(--surface-3)}.camdots i.on{background:var(--fg)}
+.camed{background:var(--surface-2);border-radius:12px;padding:10px 12px;margin:8px 0;display:flex;flex-direction:column;gap:8px}.camed input,.camed select{background:var(--surface-3);color:var(--fg);border:0;border-radius:8px;padding:6px 8px;font:inherit;width:84px}.camed select{width:auto}#ceErr{color:#ff8a8a;margin:0}
 #plExam,#plTarget,#plPlan{background:var(--surface-2);color:var(--fg);border:0;border-radius:10px;padding:6px 8px;font:inherit;max-width:62%}
 
 .dkhead{margin-top:14px}.dkhead h3{margin:0}
@@ -1669,7 +1676,7 @@ const BASE=DECKS.flatMap(d=>d.w.map(a=>mk(a,d.id)));
 
 /* ---------- state ---------- */
 const KEY="vividvocab-v1";
-const DEFAULTS=()=>({st:{},saved:[],fav:[],mine:[],extra:{},known:[],udecks:[],ach:{},log:[],xp:0,streak:0,last:"",day:"",today:0,total:0,goalHit:0,goal:12,days:{},city:{},l2:"th",my:{},pet:{},wp:{},rp:[],plan:"heavy",exam:"2027-04-17",target:"7.5",pd:{},cam:{"11-1":1,"12-1":1,"13-1":1,"14-1":1,"15-1":1},
+const DEFAULTS=()=>({st:{},saved:[],fav:[],mine:[],extra:{},known:[],udecks:[],ach:{},log:[],xp:0,streak:0,last:"",day:"",today:0,total:0,goalHit:0,goal:12,days:{},city:{},l2:"th",my:{},pet:{},wp:{},rp:[],plan:"heavy",exam:"2027-04-17",target:"7.5",pd:{},camTab:0,cam:{"11-1":1,"12-1":1,"13-1":1,"14-1":1,"15-1":1},
   filter:"all",mix:"some",sound:true,accent:"us",interests:"",qtypes:{cloze:1,syn:1,def:1,img:1,spell:1},matchBest:0});
 let S=DEFAULTS();
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s==="object")S=Object.assign(S,s)}catch(e){}
@@ -2485,10 +2492,66 @@ function renderPlanBar(){const b=$("planBar");if(!b)return;const s=planStats(),d
     <span class="pb-city" title="Word City"><i class="coin"></i><b>${city().coins>=10000?Math.round(city().coins/1000)+"k":city().coins}</b><small>City</small></span><span class="pb-x">${days!=null?`<b>${days}</b>days`:""}</span>`}
 function examDays(){const t=Date.parse((S.exam||"")+"T09:00:00");return isNaN(t)?null:Math.max(0,Math.ceil((t-Date.now())/864e5))}
 const CAM_BOOKS=[11,12,13,14,15,16,17,18,19],camKey=(b,t)=>b+"-"+t;
+/* ---- Cambridge tracker by skill: L/R raw score /40, W task bands, S band ---- */
+const CSK=[["L","Listening","🎧"],["R","Reading","📖"],["W","Writing","✍️"],["S","Speaking","🗣️"]];
+/* raw /40 -> band (IDP Academic conversion table; below 11 shown as <4) */
+const RAWB=[[39,9],[37,8.5],[35,8],[32,7.5],[30,7],[26,6.5],[23,6],[18,5.5],[16,5],[13,4.5],[11,4]];
+const rawBand=n=>{for(const[m,b]of RAWB)if(n>=m)return b;return 3.5};
+const fmtB=b=>b==null?"":(b<4?"<4":b.toFixed(1));
+const halfB=x=>Math.round(x*2)/2;
+function camx(){if(!S.camx){S.camx={L:{},R:{},W:{},S:{}};for(const k in S.cam||{})if(S.cam[k])S.camx.L[k]=true;save()}return S.camx}
+/* band of one box, null if no band, true-ish handled by camDoneK */
+function camBand(sk,k){const v=camx()[sk][k];if(v==null||v===true)return null;
+  if(sk==="L"||sk==="R")return rawBand(v);
+  if(sk==="W"){const a=typeof v.t1==="number"?v.t1:null,b=typeof v.t2==="number"?v.t2:null;if(a!=null&&b!=null)return halfB((a+2*b)/3);return b??a}
+  return typeof v==="number"?v:null}
+function camDoneK(sk,k){const v=camx()[sk][k];if(v==null)return false;if(sk==="W")return !!(v.t1&&v.t2);return true}
+function camSkill(sk){const ks=CAM_BOOKS.flatMap(b=>[1,2,3,4].map(t=>camKey(b,t)));const done=ks.filter(k=>camDoneK(sk,k)).length;
+  const bands=ks.map(k=>camBand(sk,k)).filter(b=>b!=null);const last=bands.slice(-3);
+  return{done,band:last.length?halfB(last.reduce((a,b)=>a+b,0)/last.length):null}}
+let camSel=null;
+function camCell(sk,b,t){const k=camKey(b,t),v=camx()[sk][k],sel=camSel&&camSel.sk===sk&&camSel.k===k?" sel":"";
+  if(sk==="W"){const h=x=>v&&v[x]?(typeof v[x]==="number"?fmtB(v[x]):"✓"):(x==="t1"?"1":"2");
+    return `<button class="cam half${sel}" data-sk="W" data-k="${k}" aria-label="Cambridge ${b} Test ${t} Writing"><span class="${v&&v.t1?"on":""}">${h("t1")}</span><span class="${v&&v.t2?"on":""}">${h("t2")}</span></button>`}
+  const on=v!=null,bd=camBand(sk,k);
+  return `<button class="cam${on?" on":""}${sel}" data-sk="${sk}" data-k="${k}" aria-label="Cambridge ${b} Test ${t} ${sk}">${on?(bd!=null?fmtB(bd):"✓"):""}</button>`}
+function camEditor(){if(!camSel)return"";const{sk,k}=camSel,v=camx()[sk][k],[b,t]=k.split("-"),name=CSK.find(x=>x[0]===sk)[1];
+  const bandOpts=cur=>`<option value="">—</option><option value="done"${cur===true?" selected":""}>Done (no band)</option>`+[4,4.5,5,5.5,6,6.5,7,7.5,8,8.5,9].map(x=>`<option value="${x}"${cur===x?" selected":""}>${x.toFixed(1)}</option>`).join("");
+  let body;
+  if(sk==="L"||sk==="R")body=`<label class="rowb"><span>Correct answers</span><span><input id="ceRaw" type="number" inputmode="numeric" min="0" max="40" value="${typeof v==="number"?v:""}" placeholder="0–40"> / 40</span></label><div class="note" id="ceBand">${typeof v==="number"?"Band "+fmtB(rawBand(v)):"Type your score to see the band"}</div>`;
+  else if(sk==="W")body=`<label class="rowb"><span>Task 1 band</span><select id="ceT1">${bandOpts(v&&v.t1===1?true:v&&v.t1)}</select></label><label class="rowb"><span>Task 2 band</span><select id="ceT2">${bandOpts(v&&v.t2===1?true:v&&v.t2)}</select></label><div class="note">Task 2 counts double in the Writing band.</div>`;
+  else body=`<label class="rowb"><span>Speaking band</span><select id="ceSp">${bandOpts(v)}</select></label>`;
+  return `<div class="camed"><div class="rowb"><b>C${b} · Test ${t} · ${name}</b><button class="ib" id="ceX" aria-label="Close">✕</button></div>${body}<div class="rowb"><button class="ghost sm" id="ceClr">Clear</button><button class="primary sm" id="ceOk">Save</button></div><div class="note" id="ceErr"></div></div>`}
+function camHTML(){const tab=S.camTab||0,sum=CSK.map(([sk,nm,ic])=>({sk,nm,ic,...camSkill(sk)}));
+  const bs=sum.map(x=>x.band),ov=bs.every(b=>b!=null)?halfB(bs.reduce((a,b)=>a+b,0)/4):null;
+  return `<div class="camsum">${sum.map(x=>`<div class="cs"><span class="note">${x.ic} ${x.nm}</span><b>${x.band!=null?fmtB(x.band):"–"}</b><span class="note">${x.done}/${CAM_BOOKS.length*4} tests</span></div>`).join("")}</div>
+    <div class="note">${ov!=null?`Estimated overall band: <b>${fmtB(ov)}</b> (average of your last 3 scores in each skill)`:"Bands are the average of your last 3 scores in each skill. Add all four skills to see your estimated overall band."}</div>
+    <div class="camtabs" id="camTabs">${CSK.map(([sk,nm],i)=>`<button class="${i===tab?"on":""}" data-i="${i}">${nm}</button>`).join("")}</div>
+    <div class="camsw" id="camSw">${CSK.map(([sk])=>`<div class="campg"><div class="camgrid"><span></span>${[1,2,3,4].map(t=>`<span class="note">T${t}</span>`).join("")}
+      ${CAM_BOOKS.map(b=>`<span class="note">C${b}</span>${[1,2,3,4].map(t=>camCell(sk,b,t)).join("")}`).join("")}</div></div>`).join("")}</div>
+    <div class="camdots">${CSK.map((_,i)=>`<i class="${i===tab?"on":""}"></i>`).join("")}</div>
+    ${camEditor()}
+    <div class="note">Swipe to switch skill. Tap a box to enter your score.</div>`}
+function wireCam(box){const sw=$("camSw");if(!sw)return;const tab=S.camTab||0;
+  requestAnimationFrame(()=>{sw.scrollLeft=sw.clientWidth*tab});
+  const setTab=i=>{if(S.camTab===i)return;S.camTab=i;box.querySelectorAll("#camTabs button").forEach((x,k)=>x.classList.toggle("on",k===i));box.querySelectorAll(".camdots i").forEach((x,k)=>x.classList.toggle("on",k===i))};
+  let st;sw.addEventListener("scroll",()=>{clearTimeout(st);st=setTimeout(()=>{setTab(Math.round(sw.scrollLeft/sw.clientWidth));save()},80)});
+  box.querySelectorAll("#camTabs button").forEach(x=>x.onclick=()=>{sw.scrollTo({left:sw.clientWidth*+x.dataset.i,behavior:"smooth"})});
+  box.querySelectorAll(".cam[data-sk]").forEach(x=>x.onclick=()=>{camSel={sk:x.dataset.sk,k:x.dataset.k};sfx("pop");renderPlan();setTimeout(()=>{const e=$("ceRaw")||$("ceT1")||$("ceSp");if(e){e.scrollIntoView({block:"center",behavior:"smooth"});if(e.id==="ceRaw")e.focus()}},60)});
+  if(!camSel)return;const{sk,k}=camSel,X=camx()[sk];
+  $("ceX").onclick=()=>{camSel=null;renderPlan()};
+  $("ceClr").onclick=()=>{delete X[k];camSel=null;save();renderPlan()};
+  const raw=$("ceRaw");if(raw)raw.oninput=()=>{$("ceErr").textContent="";const n=+raw.value;$("ceBand").textContent=raw.value!==""&&n>=0&&n<=40?"Band "+fmtB(rawBand(n)):"Type your score to see the band"};
+  const pv=v=>v===""?null:v==="done"?1:+v;
+  $("ceOk").onclick=()=>{
+    if(raw){const n=raw.value===""?NaN:+raw.value;if(!Number.isInteger(n)||n<0||n>40){$("ceErr").textContent="Enter a whole number from 0 to 40";return}X[k]=n}
+    else if(sk==="W"){const a=pv($("ceT1").value),b=pv($("ceT2").value);if(a==null&&b==null)delete X[k];else X[k]={...(a!=null?{t1:a}:{}),...(b!=null?{t2:b}:{})}}
+    else{const a=pv($("ceSp").value);if(a==null)delete X[k];else X[k]=a===1?true:a}
+    sfx("coin");camSel=null;save();renderPlan()}}
 function openPlan(){const box=document.createElement("div");box.className="planbox";box.id="planBox";openSheet("Today's plan",box);renderPlan()}
 function renderPlan(){const box=$("planBox");if(!box)return;const s=planStats(),r=dayRec(),days=examDays(),p=S.plan||"heavy";
   const learned=uniq(all()).filter(c=>S.st[c.w]).length,byExam=days!=null?learned+days*PLANS[p].nw:null;
-  const camDone=CAM_BOOKS.reduce((t,b)=>t+[1,2,3,4].filter(x=>S.cam[camKey(b,x)]).length,0),camLeft=CAM_BOOKS.length*4-camDone,weeks=days!=null?Math.max(1,days/7):null;
+  const camDone=CAM_BOOKS.reduce((t,b)=>t+[1,2,3,4].filter(x=>CSK.some(([sk])=>camx()[sk][camKey(b,x)]!=null)).length,0),camLeft=CAM_BOOKS.length*4-camDone,weeks=days!=null?Math.max(1,days/7):null;
   const row=(done,ic,t,sub,act)=>`<div class="pl-row${done?" pl-done":""}">${act||`<span class="pl-ck">${done?"✓":""}</span>`}<span class="pl-ic">${ic}</span><span class="pl-t"><b>${esc(t)}</b>${sub?`<span>${esc(sub)}</span>`:""}</span></div>`;
   box.innerHTML=`<div class="pl-hero"><div><div class="note">IELTS Academic · target ${esc(S.target||"7.5")}</div><div class="pl-big">${days!=null?days+" days to go":"Set your exam date"}</div>
       <div class="note">${esc(s.p.kind)} · from your IELTS tracker</div></div><span class="pb-ring big" style="--p:${s.all/s.tot*100}"><b>${s.all}/${s.tot}</b></span></div>
@@ -2502,11 +2565,8 @@ function renderPlan(){const box=$("planBox");if(!box)return;const s=planStats(),
     <h3 class="sech">Where you need to be</h3>
     <div class="panel">
       <div class="rowb"><span>📚 Words learned</span><b>${learned}${byExam?` → ~${byExam} by exam day`:""}</b></div>
-      <div class="rowb"><span>📘 Cambridge tests done</span><b>${camDone}/${CAM_BOOKS.length*4}</b></div>
       ${weeks?`<div class="note">To finish books 11–19 before the exam: about <b>${Math.ceil(camLeft/weeks*10)/10}</b> tests a week. Saturday sessions and the weekday Reading/Listening practice come from these books.</div>`:""}
-      <div class="camgrid"><span></span>${[1,2,3,4].map(t=>`<span class="note">T${t}</span>`).join("")}
-        ${CAM_BOOKS.map(b=>`<span class="note">C${b}</span>${[1,2,3,4].map(t=>`<button class="cam${S.cam[camKey(b,t)]?" on":""}" data-c="${camKey(b,t)}" aria-label="Cambridge ${b} Test ${t}">${S.cam[camKey(b,t)]?"✓":""}</button>`).join("")}`).join("")}</div>
-      <div class="note">Tap a box when you finish that test.</div>
+      ${camHTML()}
     </div>
     <h3 class="sech">Settings</h3>
     <div class="panel">
@@ -2516,7 +2576,7 @@ function renderPlan(){const box=$("planBox");if(!box)return;const s=planStats(),
       <div class="note">Daily tasks follow your IELTS tracker (Plan A): weekdays ~80 min, Saturday ~4 h, Sunday ~2.5 h. Dec Writing · Jan Speaking · Feb Reading + Listening · Mar–Apr weekly mocks.</div>
     </div>`;
   box.querySelectorAll(".tick").forEach(b=>b.onclick=()=>{const k=b.dataset.k;r.ck[k]=!r.ck[k];if(r.ck[k]){sfx("ok");vib(8);r.rw=r.rw||{};if(!r.rw[k]){r.rw[k]=1;petReward(2,1,"Task done")}}save();renderPlan();renderPlanBar();checkPlanDone()});
-  box.querySelectorAll(".cam").forEach(b=>b.onclick=()=>{const k=b.dataset.c;if(S.cam[k])delete S.cam[k];else{S.cam[k]=1;sfx("coin")}save();renderPlan()});
+  wireCam(box);
   $("plGo").onclick=()=>{closeSheet();startDeck("plan")};
   $("plExam").onchange=e=>{S.exam=e.target.value;save();renderPlan();renderPlanBar()};
   $("plTarget").onchange=e=>{S.target=e.target.value;save();renderPlan()};
