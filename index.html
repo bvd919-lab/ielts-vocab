@@ -404,7 +404,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 .camtabs{display:flex;gap:6px;margin:10px 0 8px}.camtabs button{flex:1;padding:7px 0;border-radius:999px;background:var(--surface-2);color:var(--muted);font:700 12px var(--display);border:0}.camtabs button.on{background:var(--surface-3);color:var(--fg)}
 .camsw{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}.camsw::-webkit-scrollbar{display:none}.campg{flex:0 0 100%;scroll-snap-align:start;min-width:0}
 .camdots{display:flex;justify-content:center;gap:6px;margin:8px 0}.camdots i{width:6px;height:6px;border-radius:50%;background:var(--surface-3)}.camdots i.on{background:var(--fg)}
-.camed{background:var(--surface-2);border-radius:12px;padding:10px 12px;margin:8px 0;display:flex;flex-direction:column;gap:8px}.camed input,.camed select{background:var(--surface-3);color:var(--fg);border:0;border-radius:8px;padding:6px 8px;font:inherit;width:84px}.camed select{width:auto}#ceErr{color:#ff8a8a;margin:0}
+.camed{background:var(--surface-2);border-radius:12px;padding:10px 12px;margin:8px 0;display:flex;flex-direction:column;gap:8px}.camed input,.camed select{background:var(--surface-3);color:var(--fg);border:0;border-radius:8px;padding:6px 8px;font:inherit;width:84px}.camed select{width:auto}#ceErr{color:#ff8a8a;margin:0}.camed input.ceP{width:56px}
+.cam.part{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:var(--surface-3);color:var(--fg);box-shadow:inset 0 0 0 1.5px var(--confident)}.cam.part small{font:800 11px var(--display);line-height:1}.pdots{display:flex;gap:2px}.pdots i{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.18)}.pdots i.on{background:var(--confident)}
 #plExam,#plTarget,#plPlan{background:var(--surface-2);color:var(--fg);border:0;border-radius:10px;padding:6px 8px;font:inherit;max-width:62%}
 
 .dkhead{margin-top:14px}.dkhead h3{margin:0}
@@ -2499,13 +2500,22 @@ const RAWB=[[39,9],[37,8.5],[35,8],[32,7.5],[30,7],[26,6.5],[23,6],[18,5.5],[16,
 const rawBand=n=>{for(const[m,b]of RAWB)if(n>=m)return b;return 3.5};
 const fmtB=b=>b==null?"":(b<4?"<4":b.toFixed(1));
 const halfB=x=>Math.round(x*2)/2;
-function camx(){if(!S.camx){S.camx={L:{},R:{},W:{},S:{}};for(const k in S.cam||{})if(S.cam[k])S.camx.L[k]=true;save()}return S.camx}
+/* Listening: 4 parts x 10 questions. Reading: 3 passages; Cambridge books usually number them Q1–13, 14–26, 27–40 */
+const CPARTS={L:[[1,10],[11,20],[21,30],[31,40]],R:[[1,13],[14,26],[27,40]]};
+const cpMax=(sk,i)=>CPARTS[sk][i][1]-CPARTS[sk][i][0]+1;
+function camx(){if(!S.camx){S.camx={L:{},R:{},W:{},S:{}};for(const k in S.cam||{})if(S.cam[k])S.camx.L[k]=true;save()}
+  if(!S.camx.v2){for(const sk of["L","R"])for(const k in S.camx[sk]){const v=S.camx[sk][k];if(typeof v==="number")S.camx[sk][k]=v<=cpMax(sk,0)?{p:[v]}:{tot:v}}S.camx.v2=1;save()}
+  return S.camx}
+/* {sum,max,n,all} of the parts entered for one L/R box */
+function cpSum(sk,v){if(!v||v===true)return null;if(typeof v.tot==="number")return{sum:v.tot,max:40,n:CPARTS[sk].length,all:true};
+  let sum=0,max=0,n=0;(v.p||[]).forEach((x,i)=>{if(typeof x==="number"){sum+=x;max+=cpMax(sk,i);n++}});
+  return n?{sum,max,n,all:n===CPARTS[sk].length}:null}
 /* band of one box, null if no band, true-ish handled by camDoneK */
 function camBand(sk,k){const v=camx()[sk][k];if(v==null||v===true)return null;
-  if(sk==="L"||sk==="R")return rawBand(v);
+  if(sk==="L"||sk==="R"){const c=cpSum(sk,v);return c&&c.all?rawBand(c.sum):null}
   if(sk==="W"){const a=typeof v.t1==="number"?v.t1:null,b=typeof v.t2==="number"?v.t2:null;if(a!=null&&b!=null)return halfB((a+2*b)/3);return b??a}
   return typeof v==="number"?v:null}
-function camDoneK(sk,k){const v=camx()[sk][k];if(v==null)return false;if(sk==="W")return !!(v.t1&&v.t2);return true}
+function camDoneK(sk,k){const v=camx()[sk][k];if(v==null)return false;if(sk==="W")return !!(v.t1&&v.t2);if((sk==="L"||sk==="R")&&v!==true){const c=cpSum(sk,v);return !!(c&&c.all)}return true}
 function camSkill(sk){const ks=CAM_BOOKS.flatMap(b=>[1,2,3,4].map(t=>camKey(b,t)));const done=ks.filter(k=>camDoneK(sk,k)).length;
   const bands=ks.map(k=>camBand(sk,k)).filter(b=>b!=null);const last=bands.slice(-3);
   return{done,band:last.length?halfB(last.reduce((a,b)=>a+b,0)/last.length):null}}
@@ -2513,12 +2523,15 @@ let camSel=null;
 function camCell(sk,b,t){const k=camKey(b,t),v=camx()[sk][k],sel=camSel&&camSel.sk===sk&&camSel.k===k?" sel":"";
   if(sk==="W"){const h=x=>v&&v[x]?(typeof v[x]==="number"?fmtB(v[x]):"✓"):(x==="t1"?"1":"2");
     return `<button class="cam half${sel}" data-sk="W" data-k="${k}" aria-label="Cambridge ${b} Test ${t} Writing"><span class="${v&&v.t1?"on":""}">${h("t1")}</span><span class="${v&&v.t2?"on":""}">${h("t2")}</span></button>`}
-  const on=v!=null,bd=camBand(sk,k);
+  const on=v!=null,bd=camBand(sk,k),cp=(sk==="L"||sk==="R")?cpSum(sk,v):null;
+  if(cp&&!cp.all)return `<button class="cam part${sel}" data-sk="${sk}" data-k="${k}" aria-label="Cambridge ${b} Test ${t} ${sk}, ${cp.n} of ${CPARTS[sk].length} parts"><small>${cp.sum}/${cp.max}</small><span class="pdots">${CPARTS[sk].map((_,i)=>`<i class="${v.p&&typeof v.p[i]==="number"?"on":""}"></i>`).join("")}</span></button>`;
   return `<button class="cam${on?" on":""}${sel}" data-sk="${sk}" data-k="${k}" aria-label="Cambridge ${b} Test ${t} ${sk}">${on?(bd!=null?fmtB(bd):"✓"):""}</button>`}
 function camEditor(){if(!camSel)return"";const{sk,k}=camSel,v=camx()[sk][k],[b,t]=k.split("-"),name=CSK.find(x=>x[0]===sk)[1];
   const bandOpts=cur=>`<option value="">—</option><option value="done"${cur===true?" selected":""}>Done (no band)</option>`+[4,4.5,5,5.5,6,6.5,7,7.5,8,8.5,9].map(x=>`<option value="${x}"${cur===x?" selected":""}>${x.toFixed(1)}</option>`).join("");
   let body;
-  if(sk==="L"||sk==="R")body=`<label class="rowb"><span>Correct answers</span><span><input id="ceRaw" type="number" inputmode="numeric" min="0" max="40" value="${typeof v==="number"?v:""}" placeholder="0–40"> / 40</span></label><div class="note" id="ceBand">${typeof v==="number"?"Band "+fmtB(rawBand(v)):"Type your score to see the band"}</div>`;
+  if(sk==="L"||sk==="R"){const pv=v&&v!==true&&v.p?v.p:[],tot=v&&typeof v.tot==="number"?v.tot:null,lab=sk==="L"?"Part":"Passage";
+    body=CPARTS[sk].map(([a,z],ix)=>`<label class="rowb"><span>${lab} ${ix+1} <span class="note">Q${a}–${z}</span></span><span><input class="ceP" data-i="${ix}" type="number" inputmode="numeric" min="0" max="${z-a+1}" value="${typeof pv[ix]==="number"?pv[ix]:""}" placeholder="–"> / ${z-a+1}</span></label>`).join("")
+      +`<div class="note" id="ceBand"></div>${tot!=null?`<div class="note">Saved earlier as a full test: ${tot}/40. Entering parts replaces it.</div>`:""}${sk==="R"?`<div class="note">If this test splits the questions differently, enter each passage's score anyway — the band uses the total out of 40.</div>`:""}`}
   else if(sk==="W")body=`<label class="rowb"><span>Task 1 band</span><select id="ceT1">${bandOpts(v&&v.t1===1?true:v&&v.t1)}</select></label><label class="rowb"><span>Task 2 band</span><select id="ceT2">${bandOpts(v&&v.t2===1?true:v&&v.t2)}</select></label><div class="note">Task 2 counts double in the Writing band.</div>`;
   else body=`<label class="rowb"><span>Speaking band</span><select id="ceSp">${bandOpts(v)}</select></label>`;
   return `<div class="camed"><div class="rowb"><b>C${b} · Test ${t} · ${name}</b><button class="ib" id="ceX" aria-label="Close">✕</button></div>${body}<div class="rowb"><button class="ghost sm" id="ceClr">Clear</button><button class="primary sm" id="ceOk">Save</button></div><div class="note" id="ceErr"></div></div>`}
@@ -2531,20 +2544,24 @@ function camHTML(){const tab=S.camTab||0,sum=CSK.map(([sk,nm,ic])=>({sk,nm,ic,..
       ${CAM_BOOKS.map(b=>`<span class="note">C${b}</span>${[1,2,3,4].map(t=>camCell(sk,b,t)).join("")}`).join("")}</div></div>`).join("")}</div>
     <div class="camdots">${CSK.map((_,i)=>`<i class="${i===tab?"on":""}"></i>`).join("")}</div>
     ${camEditor()}
-    <div class="note">Swipe to switch skill. Tap a box to enter your score.</div>`}
+    <div class="note">Swipe to switch skill. Tap a box to enter your score part by part.</div>`}
 function wireCam(box){const sw=$("camSw");if(!sw)return;const tab=S.camTab||0;
   requestAnimationFrame(()=>{sw.scrollLeft=sw.clientWidth*tab});
   const setTab=i=>{if(S.camTab===i)return;S.camTab=i;box.querySelectorAll("#camTabs button").forEach((x,k)=>x.classList.toggle("on",k===i));box.querySelectorAll(".camdots i").forEach((x,k)=>x.classList.toggle("on",k===i))};
   let st;sw.addEventListener("scroll",()=>{clearTimeout(st);st=setTimeout(()=>{setTab(Math.round(sw.scrollLeft/sw.clientWidth));save()},80)});
   box.querySelectorAll("#camTabs button").forEach(x=>x.onclick=()=>{sw.scrollTo({left:sw.clientWidth*+x.dataset.i,behavior:"smooth"})});
-  box.querySelectorAll(".cam[data-sk]").forEach(x=>x.onclick=()=>{camSel={sk:x.dataset.sk,k:x.dataset.k};sfx("pop");renderPlan();setTimeout(()=>{const e=$("ceRaw")||$("ceT1")||$("ceSp");if(e){e.scrollIntoView({block:"center",behavior:"smooth"});if(e.id==="ceRaw")e.focus()}},60)});
+  box.querySelectorAll(".cam[data-sk]").forEach(x=>x.onclick=()=>{camSel={sk:x.dataset.sk,k:x.dataset.k};sfx("pop");renderPlan();setTimeout(()=>{const e=[...document.querySelectorAll(".ceP")].find(x=>x.value==="")||$("ceT1")||$("ceSp")||document.querySelector(".ceP");if(e){e.scrollIntoView({block:"center",behavior:"smooth"});if(e.classList.contains("ceP"))e.focus()}},60)});
   if(!camSel)return;const{sk,k}=camSel,X=camx()[sk];
   $("ceX").onclick=()=>{camSel=null;renderPlan()};
   $("ceClr").onclick=()=>{delete X[k];camSel=null;save();renderPlan()};
-  const raw=$("ceRaw");if(raw)raw.oninput=()=>{$("ceErr").textContent="";const n=+raw.value;$("ceBand").textContent=raw.value!==""&&n>=0&&n<=40?"Band "+fmtB(rawBand(n)):"Type your score to see the band"};
+  const ps=[...document.querySelectorAll(".ceP")];
+  const psRead=()=>ps.map(x=>x.value===""?null:+x.value);
+  const psShow=()=>{if(!ps.length)return;$("ceErr").textContent="";const a=psRead();let sum=0,max=0,n=0;a.forEach((x,i)=>{if(x!=null&&x>=0){sum+=x;max+=cpMax(sk,i);n++}});
+    $("ceBand").innerHTML=!n?"Enter the parts you've done. The band appears when all parts are in.":n===ps.length?`Total ${sum}/40 · <b>Band ${fmtB(rawBand(sum))}</b>`:`So far ${sum}/${max} · at this rate about band ${fmtB(rawBand(Math.round(sum/max*40)))}`};
+  ps.forEach(x=>x.oninput=psShow);psShow();
   const pv=v=>v===""?null:v==="done"?1:+v;
   $("ceOk").onclick=()=>{
-    if(raw){const n=raw.value===""?NaN:+raw.value;if(!Number.isInteger(n)||n<0||n>40){$("ceErr").textContent="Enter a whole number from 0 to 40";return}X[k]=n}
+    if(ps.length){const a=psRead();for(let i=0;i<a.length;i++){const x=a[i];if(x!=null&&(!Number.isInteger(x)||x<0||x>cpMax(sk,i))){$("ceErr").textContent=`Part ${i+1}: enter a whole number from 0 to ${cpMax(sk,i)}`;return}}if(a.every(x=>x==null)){delete X[k]}else X[k]={p:a}}
     else if(sk==="W"){const a=pv($("ceT1").value),b=pv($("ceT2").value);if(a==null&&b==null)delete X[k];else X[k]={...(a!=null?{t1:a}:{}),...(b!=null?{t2:b}:{})}}
     else{const a=pv($("ceSp").value);if(a==null)delete X[k];else X[k]=a===1?true:a}
     sfx("coin");camSel=null;save();renderPlan()}}
