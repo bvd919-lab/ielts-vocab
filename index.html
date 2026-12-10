@@ -2362,11 +2362,31 @@ async function myFetch(){if(myBusy||Date.now()-myFail<3e4||!myWant.size)return;c
 ${batch.map(x=>`${x.w} | ${x.pos||""} | definition: ${x.def||""}${x.ex?" | example: "+x.ex:""}`).join("\n")}
 Reply with a JSON array only, one object per word in the same order:
 {"word":"the English word exactly","th":"short Burmese meaning (1-5 words), the closest Burmese word for this sense","dth":"natural Burmese translation of the English definition, then the closest Burmese word in brackets","exth":"natural Burmese translation of the example sentence, or empty if no example"}`;
-  try{const arr=await sample.json(prompt,{modelTier:"quick"});
-    (Array.isArray(arr)?arr:[]).forEach(r=>{const w=String(r?.word||"").trim().toLowerCase(),src=batch.find(x=>x.w.toLowerCase()===w);if(!src||!r.th)return;
-      S.my[src.w]={th:String(r.th).slice(0,80),dth:String(r.dth||"").slice(0,320),exth:String(r.exth||"").slice(0,320)}});save();
-    if(cur&&S.my[cur.w])l2Refresh(cur)}
-  catch(e){myFail=Date.now()}finally{myBusy=false;if(myWant.size)setTimeout(myFetch,300)}}
+  try{const arr=await sample.json(prompt,{modelTier:"quick"}),got=new Set(),A=Array.isArray(arr)?arr:Array.isArray(arr?.items)?arr.items:[];
+    const norm=x=>String(x||"").toLowerCase().replace(/\([^)]*\)/g,"").replace(/[^a-z' -]/g,"").replace(/\s+/g," ").trim();
+    A.forEach((r,ix)=>{if(!r||!r.th)return;const w=norm(r.word);let src=batch.find(x=>norm(x.w)===w);
+      /* the model sometimes rewrites the headword ("lie (v)", "Be keen to…"): fall back to the same position in the list */
+      if(!src&&A.length===batch.length)src=batch[ix];if(!src||got.has(src.w))return;got.add(src.w);
+      S.my[src.w]={th:String(r.th).slice(0,80),dth:String(r.dth||"").slice(0,320),exth:String(r.exth||"").slice(0,320)}});
+    /* words the reply left out: try again (twice at most) */
+    batch.filter(x=>!got.has(x.w)).forEach(x=>{const n=(myTry.get(x.w)||0)+1;myTry.set(x.w,n);if(n<3)myWant.set(x.w,x)});
+    save();myShow()}
+  catch(e){myFail=Date.now();batch.forEach(x=>myWant.set(x.w,x))}finally{myBusy=false;if(myWant.size)setTimeout(myFetch,Date.now()-myFail<3e4?3.1e4:300)}}
+const myTry=new Map();
+/* repaint everything on screen that shows a meaning */
+function myShow(){try{if(cur)l2Refresh(cur);document.querySelectorAll(".om[data-w]").forEach(el=>el.textContent=optMeaning(el.dataset.w));if($("myStat"))$("myStat").textContent=myStatTxt()}catch(e){}}
+function myMissing(){return uniq(all()).filter(c=>c.def&&!S.my[c.w])}
+function myStatTxt(){const t=uniq(all()).filter(c=>c.def).length,m=myMissing().length;return `Burmese ready for ${t-m} of ${t} words`}
+/* translate every word that has no Burmese yet, 12 at a time */
+let myAllOn=false;
+async function myAll(btn){if(myAllOn){myAllOn=false;return}const sample=getSampleSafe();if(!sample){toast("Burmese needs the AI key (AI settings below)");return}
+  myAllOn=true;btn.textContent="Stop";
+  while(myAllOn){const left=myMissing().filter(c=>(myTry.get(c.w)||0)<3);if(!left.length)break;
+    left.slice(0,12).forEach(c=>myWant.set(c.w,c));await myFetch();
+    while(myBusy)await new Promise(r=>setTimeout(r,200));
+    if(Date.now()-myFail<3e4){toast("The AI is busy, waiting 30 s…");await new Promise(r=>setTimeout(r,3.1e4))}
+    else await new Promise(r=>setTimeout(r,1200))}
+  myAllOn=false;btn.textContent="Translate missing words";myShow();const m=myMissing().length;toast(m?`${m} words still have no Burmese. Try again later.`:"All words have Burmese now")}
 function l2Refresh(c){try{renderDef(c);$("bExTh").textContent=L2(c,"exth");$("thEx").hidden=!L2(c,"exth");
   const q=$("qDef");if(q&&!q.hidden&&q.dataset.l2)q.innerHTML=q.dataset.l2==="def"?`${esc(c.def)}${S.l2==="en"?"":`<small>${esc(L2(c,"th"))}</small>`}`:`${esc(L2(c,"th"))}<small>Tap 🔊 above to hear it again</small>`}catch(e){}}
 
@@ -2813,7 +2833,7 @@ function pick(btn,ok){if(answered)return;answered=true;if(ok){const r=btn.getBou
   btn.classList.add(ok?"right":"wrong");
   [...$("choices").children].forEach(b=>{const o=b.dataset.o||b.textContent;if(!ok&&o===answer)b.classList.add("right");
     $("front").classList.add("ans");setTimeout(()=>{const f=$("front");f.scrollTo({top:f.scrollHeight,behavior:RM?"auto":"smooth"})},60);
-    if(o!==answer&&b!==btn)b.classList.add("dim");const m=optMeaning(o);if(m){const sm=document.createElement("small");sm.className="om";sm.textContent=m;b.append(sm)}});
+    if(o!==answer&&b!==btn)b.classList.add("dim");const m=optMeaning(o);if(m){const sm=document.createElement("small");sm.className="om";sm.dataset.w=o;sm.textContent=m;b.append(sm)}});
   afterAnswer(ok,true)}
 $("spell").addEventListener("submit",e=>{e.preventDefault();if(answered||!cur)return;const i=$("spIn"),v=i.value.trim().toLowerCase().replace(/\s+/g," ");
   if(!v){i.focus();return}answered=true;const ok=v===cur.w;i.className=ok?"right":"wrong";i.disabled=true;if(!ok)i.value=v+"  →  "+cur.w;afterAnswer(ok)});
@@ -3076,6 +3096,7 @@ function renderProfile(){const P=$("profile");const _l=LV(),lvl=_l.L,into=_l.int
       <h3>Quiz types</h3>
       <div class="tg">${[["cloze","Fill the blank"],["syn","Closest word"],["def","Word from meaning"],["img","Word from picture"],["spell","Listen & spell"]].map(([k,n])=>`<label><input type="checkbox" id="qt-${k}" data-k="${k}"${S.qtypes[k]?" checked":""}>${n}</label>`).join("")}</div>
       <div class="rowb"><h3>Meaning language</h3><select id="l2Sel" aria-label="Meaning language">${Object.entries(L2N).map(([k,v])=>`<option value="${k}"${(S.l2||"th")===k?" selected":""}>${v.n}</option>`).join("")}</select></div>
+      ${S.l2==="my"?`<div class="rowb"><span class="note" id="myStat">${myStatTxt()}</span><button class="ghost sm" id="myAllBtn">Translate missing words</button></div>`:""}
       <div class="rowb"><h3>Sound effects</h3><select id="sndSel" aria-label="Sound effects"><option value="1"${S.sound!==false?" selected":""}>On</option><option value="0"${S.sound===false?" selected":""}>Off</option></select></div>
       <div class="rowb"><h3>Voice accent</h3><select id="accSel" aria-label="Accent"><option value="us"${S.accent==="us"?" selected":""}>American 🇺🇸</option><option value="uk"${S.accent==="uk"?" selected":""}>British 🇬🇧</option></select></div>${HAS_TTS?"":`<span class="note">No text-to-speech here: 🔊 opens Cambridge Dictionary instead, and the listening quiz is skipped.</span>`}</div>
     <div class="panel"><h3>Your interests</h3><span class="note">Used to pick words for Made for You, e.g. movies, football, cooking</span>
@@ -3096,7 +3117,8 @@ function renderProfile(){const P=$("profile");const _l=LV(),lvl=_l.L,into=_l.int
   $("goalSel").onchange=e=>{S.goal=+e.target.value;save();header()};
   $("mixSel").onchange=e=>{S.mix=e.target.value;save()};
   $("sndSel").onchange=e=>{S.sound=e.target.value==="1";save();sfx("ok")};
-  $("l2Sel").onchange=e=>{S.l2=e.target.value;save();sfx("ok");if(S.l2==="my"&&!getSampleSafe())toast("Burmese needs the AI key (AI settings below)");else toast(S.l2==="my"?"Meanings will show in Burmese":S.l2==="en"?"Meanings will show in English":"Meanings will show in Thai");if(cur)l2Refresh(cur)};
+  $("l2Sel").onchange=e=>{S.l2=e.target.value;save();sfx("ok");if(S.l2==="my"&&!getSampleSafe())toast("Burmese needs the AI key (AI settings below)");else toast(S.l2==="my"?"Meanings will show in Burmese":S.l2==="en"?"Meanings will show in English":"Meanings will show in Thai");if(cur)l2Refresh(cur);renderProfile()};
+  if($("myAllBtn"))$("myAllBtn").onclick=e=>myAll(e.target);
   $("accSel").onchange=e=>{S.accent=e.target.value;save();speak("Hello, let's learn some new words.",null,true)};
   P.querySelectorAll(".tg input").forEach(i=>i.onchange=()=>{S.qtypes[i.dataset.k]=i.checked?1:0;
     if(!Object.values(S.qtypes).some(Boolean)){S.qtypes[i.dataset.k]=1;i.checked=true;toast("Keep at least one quiz type on")}save()});
