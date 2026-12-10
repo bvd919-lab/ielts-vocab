@@ -2486,7 +2486,8 @@ function petTick(kind){if(kind==="new"){addCoins(10);mcount("new")}if(kind==="re
   save()}
 
 /* ===== Today's plan: daily goals, exam countdown, Cambridge test tracker ===== */
-const PLANS={light:{n:"Light",h:"~1 h a day",nw:10},medium:{n:"Medium",h:"~2 h a day",nw:15},heavy:{n:"Heavy",h:"~3 h a day",nw:20}};
+const PLANS={light:{n:"Light",h:"~1 h a day",nw:10,rv:30},medium:{n:"Medium",h:"~2 h a day",nw:15,rv:40},heavy:{n:"Heavy",h:"~3 h a day",nw:20,rv:50}};
+const revT=()=>(PLANS[S.plan||"heavy"]||PLANS.heavy).rv;
 const LISTEN_DECK="i-listen";
 /* Today's tasks follow the IELTS tracker (Plan A, 30 Nov 2026 – 7 Apr 2027): Dec Writing · Jan Speaking · Feb Reading+Listening · Mar–Apr mocks */
 const TR_START=new Date(2026,10,30);
@@ -2500,8 +2501,7 @@ const TR_SAT={dec:[["Fix last week's Writing using the feedback","Rewrite the pa
   feb:[["Full Listening test (4 Parts)","Cambridge test, one listen only","listen"],["Full Reading test (3 passages)","Cambridge test, timed","read"],["Go through every mistake","Write the reason for each one","sat3"],["Writing Task 2 + send for checking","40 min, 250+ words","write"]],
   mock:[["Mock: Listening","Full test, exam conditions","listen"],["Mock: Reading","60 min, exam conditions","read"],["Mock: Writing Task 1 + 2 (60 min)","Send Task 2 for checking","write"],["Mark the mock + note weak parts","Convert to bands (30/40 ≈ 7.0) and pick next week's target","sat4"]]};
 function trPhase(dt){return dt.getFullYear()===2026?"dec":({0:"jan",1:"feb"})[dt.getMonth()]||"mock"}
-function planDay(){const p=planDay0();try{if(dkey(Date.now())===CAM_HOT.day)p.nw=Math.max(p.nw,dayRec().nw+camHotLeft())}catch(e){}return p}
-function planDay0(){const now=new Date(),wd=(now.getDay()+6)%7,ph=trPhase(now),wk=Math.floor((new Date(now.getFullYear(),now.getMonth(),now.getDate())-TR_START)/6048e5),p=S.plan||"heavy";
+function planDay(){const now=new Date(),wd=(now.getDay()+6)%7,ph=trPhase(now),wk=Math.floor((new Date(now.getFullYear(),now.getMonth(),now.getDate())-TR_START)/6048e5),p=S.plan||"heavy";
   const it=(k,ic,t,sub)=>[k,ic,t,sub];
   if(wd<5){const m=TR_MAIN[ph][wd];return{kind:TR_PHASE[ph],nw:PLANS[p].nw,items:[
     it("read","📖","Reading: 1 passage (20 min)","Cambridge, timed · no blanks · write your score x/13"),
@@ -2515,10 +2515,10 @@ function planDay0(){const now=new Date(),wd=(now.getDay()+6)%7,ph=trPhase(now),w
     it("speak","🗣️","Speaking Parts 2–3: record 2 topics (60 min)","2-min talk + 2–3 follow-up questions each"),
     it("plan","🗓️","Review the week's words + plan next week (30 min)","Prepare next week's books and questions")]}}
 const dayRec=()=>{if(!S.pd||S.pd.day!==todayStr)S.pd={day:todayStr,nw:0,ck:{},full:0};return S.pd};
-function goalTarget(){if(S.filter!=="plan")return S.goal;const r=dayRec();if(r.due0==null){r.due0=dueAll().length;save()}return planDay().nw+r.due0}
+function goalTarget(){if(S.filter!=="plan")return S.goal;const r=dayRec();if(r.due0==null){r.due0=dueAll().length;save()}return planDay().nw+Math.max(revT(),r.due0)}
 function newLeft(){return Math.max(0,planDay().nw-dayRec().nw)}
 function dueAll(){const now=Date.now();return uniq(all()).filter(c=>!S.known.includes(c.w)&&S.st[c.w]&&S.st[c.w].due<=now)}
-/* latest Cambridge notes batch: shown first, and all of it counts as today's new words on the day it was added */
+/* latest Cambridge notes batch: shown first among new words */
 const CAM_HOT={day:"2026-12-10",w:["be keen to", "eager", "commemoration", "ambitious", "ambition", "millennium", "navigability", "across", "come across", "across the board", "lie in", "lay", "lie", "situated", "located", "positioned", "placed", "set", "sited", "sequence", "series", "succession", "chain", "string", "lock", "canal lock", "lock gate", "sluice", "enclosed", "surrounded", "closed in", "fenced in", "sealed", "confined", "step down", "go down in stages", "slope down", "drop gradually", "resign", "quit", "leave office", "dismantle", "take apart", "disassemble", "pull down", "tear down", "demolish", "thereby", "as a result", "consequently", "therefore", "thus"]};
 function camHotLeft(){return CAM_HOT.w.filter(w=>!S.known.includes(w)&&!S.st[w]).length}
 function planPool(){const a=uniq(all()).filter(c=>!S.known.includes(c.w)&&!S.st[c.w]),sh=x=>x.sort(()=>Math.random()-.5);
@@ -2527,25 +2527,28 @@ function planPool(){const a=uniq(all()).filter(c=>!S.known.includes(c.w)&&!S.st[
     H=sh(a.filter(c=>!cam.has(c.w)&&!lis.has(c.w)&&["B2","C1","C2"].includes(levelOf(c))));
   // your Cambridge notes first, then the Listening hard words, then other B2+ words
   return C.concat(L,H)}
+function revExtra(){const cam=new Set(cardsFor("cambridge").map(c=>c.w)),now=Date.now();
+  return uniq(all()).filter(c=>S.st[c.w]&&S.st[c.w].due>now&&!S.known.includes(c.w)).sort((a,b)=>(cam.has(b.w)-cam.has(a.w))||(S.st[a.w].b-S.st[b.w].b)||(S.st[a.w].due-S.st[b.w].due))}
+function revLeft(){const r=dayRec(),due=dueAll().length,done=new Set(r.rvw||[]),more=Math.max(0,revT()-(r.rv||0)-due);
+  return due+Math.min(more,revExtra().filter(c=>!done.has(c.w)).length)}
 function planQueue(){const cam=new Set(cardsFor("cambridge").map(c=>c.w)),now=Date.now();
   // reviews: Cambridge words first, then the rest
   const due=dueAll().sort((a,b)=>(cam.has(b.w)-cam.has(a.w))||(S.st[a.w].due-S.st[b.w].due)),nw=planPool().slice(0,newLeft()),q=[];
-  // Cambridge boost: up to 10 extra Cambridge words a day (weakest first) even if not due, so they stay in the mix
-  const r=dayRec();r.camx=r.camx||[];const camNew=nw.filter(c=>cam.has(c.w)).length,room=Math.max(0,10-camNew-r.camx.length);
-  if(room){const dueSet=new Set(due.map(c=>c.w)),extra=uniq(all()).filter(c=>cam.has(c.w)&&S.st[c.w]&&!dueSet.has(c.w)&&!S.known.includes(c.w)&&!r.camx.includes(c.w))
-      .sort((a,b)=>(S.st[a.w].b-S.st[b.w].b)||(S.st[a.w].due-S.st[b.w].due)).slice(0,room);
-    extra.forEach(c=>r.camx.push(c.w));due.unshift(...extra)}
+  // top up: if fewer words are due than the daily review target, add extra practice of learned words (Cambridge first, weakest first)
+  const r=dayRec(),need=Math.max(0,revT()-(r.rv||0)-due.length);
+  if(need){const dueSet=new Set(due.map(c=>c.w)),done=new Set(r.rvw||[]);
+    due.push(...revExtra().filter(c=>!dueSet.has(c.w)&&!done.has(c.w)).slice(0,need))}
   // mix: one new word, then one review, so new words keep coming even with many reviews
   while(due.length||nw.length){if(nw.length)q.push(nw.shift());if(due.length)q.push(due.shift())}
   return q}
 function planStats(){const r=dayRec(),p=planDay(),due=dueAll().length,items=p.items.length,ticked=p.items.filter(i=>r.ck[i[0]]).length;
-  const newDone=Math.min(r.nw,p.nw)>=p.nw,revDone=due===0;
-  return{p,due,newN:r.nw,newT:p.nw,newDone,revDone,items,ticked,all:(newDone?1:0)+(revDone?1:0)+ticked,tot:items+2}}
+  const newDone=Math.min(r.nw,p.nw)>=p.nw,rvLeft=revLeft(),revDone=rvLeft===0,rvN=r.rv||0;
+  return{p,due,rvN,rvT:rvN+rvLeft,newN:r.nw,newT:p.nw,newDone,revDone,items,ticked,all:(newDone?1:0)+(revDone?1:0)+ticked,tot:items+2}}
 function bumpNew(){dayRec().nw++;try{petTick("new");petTick("bird")}catch(e){};renderPlanBar();checkPlanDone()}
 function checkPlanDone(){const s=planStats(),r=dayRec();if(s.all>=s.tot&&!r.full){r.full=1;try{logDay("f")}catch(e){};petReward(5,2,"Full plan day");save();setTimeout(()=>{try{celebrate("🎯","Today's plan complete!","Every goal for today is done")}catch(e){}},400)}}
 function renderPlanBar(){const b=$("planBar");if(!b)return;const s=planStats(),days=examDays();
   b.innerHTML=`<span class="pb-ring" style="--p:${s.all/s.tot*100}"><b>${s.all}/${s.tot}</b></span>
-    <span class="pb-t"><b>Today's plan</b><span>🆕 ${Math.min(s.newN,s.newT)}/${s.newT} new · 🔁 ${s.due} due · ✅ ${s.ticked}/${s.items} tasks</span></span>
+    <span class="pb-t"><b>Today's plan</b><span>🆕 ${Math.min(s.newN,s.newT)}/${s.newT} new · 🔁 ${s.rvN}/${Math.max(s.rvT,revT())} review · ✅ ${s.ticked}/${s.items} tasks</span></span>
     <span class="pb-city" title="Word City"><i class="coin"></i><b>${city().coins>=10000?Math.round(city().coins/1000)+"k":city().coins}</b><small>City</small></span><span class="pb-x">${days!=null?`<b>${days}</b>days`:""}</span>`}
 function examDays(){const t=Date.parse((S.exam||"")+"T09:00:00");return isNaN(t)?null:Math.max(0,Math.ceil((t-Date.now())/864e5))}
 const CAM_BOOKS=[11,12,13,14,15,16,17,18,19],camKey=(b,t)=>b+"-"+t;
@@ -2630,8 +2633,8 @@ function renderPlan(){const box=$("planBox");if(!box)return;const s=planStats(),
       <div class="note">${esc(s.p.kind)} · from your IELTS tracker</div></div><span class="pb-ring big" style="--p:${s.all/s.tot*100}"><b>${s.all}/${s.tot}</b></span></div>
     <h3 class="sech">Today</h3>
     <div class="pl-list">
-      ${row(s.newDone,"🆕",`Learn ${s.newT} new words (${Math.min(s.newN,s.newT)}/${s.newT})`,"📘 Cambridge first (+ up to 10 Cambridge reviews a day), then 🎧 Listening hard words")}
-      ${row(s.revDone,"🔁",s.due?`Finish your reviews (${s.due} due)`:"All reviews done","Words come back every 1–7 days")}
+      ${row(s.newDone,"🆕",`Learn ${s.newT} new words (${Math.min(s.newN,s.newT)}/${s.newT})`,"📘 Cambridge first, then 🎧 Listening hard words")}
+      ${row(s.revDone,"🔁",`Review ${Math.max(s.rvT,revT())} words (${s.rvN}/${Math.max(s.rvT,revT())})`,s.due?`${s.due} due now first, then extra practice of your weakest words (Cambridge first)`:"Due words are done; topping up with your weakest words (Cambridge first)")}
       ${s.p.items.map(([k,ic,t,sub])=>`<button class="pl-row tick${r.ck[k]?" pl-done":""}" data-k="${k}"><span class="pl-ck">${r.ck[k]?"✓":""}</span><span class="pl-ic">${ic}</span><span class="pl-t"><b>${esc(t)}</b>${sub?`<span>${esc(sub)}</span>`:""}</span></button>`).join("")}
     </div>
     <button class="primary" id="plGo">${s.newDone&&s.revDone?"Practise more words":"Start today's words"}</button>
@@ -2815,7 +2818,7 @@ $("spell").addEventListener("submit",e=>{e.preventDefault();if(answered||!cur)re
   if(!v){i.focus();return}answered=true;const ok=v===cur.w;i.className=ok?"right":"wrong";i.disabled=true;if(!ok)i.value=v+"  →  "+cur.w;afterAnswer(ok)});
 $("spell").addEventListener("click",e=>e.stopPropagation());
 function flip(){if(!cur)return;$("card").classList.toggle("flipped");sfx("flip");vib(6)}
-function rate(r){if(!cur)return;try{logDay("c");if(r!==0&&cardsFor("cambridge").some(x=>x.w===cur.w))mcount("cam")}catch(e){};{const d=dayRec();if(r!==0&&S.st[cur.w]){try{petTick("review")}catch(e){}}d.intro=d.intro||[];d.got=d.got||[];const w=cur.w;if(!S.st[w]&&!d.intro.includes(w))d.intro.push(w);if(r!==0&&d.intro.includes(w)&&!d.got.includes(w)){d.got.push(w);bumpNew()}}const now=Date.now(),old=S.st[cur.w],st=old?{...old}:{b:0};
+function rate(r){if(!cur)return;try{logDay("c");if(r!==0&&cardsFor("cambridge").some(x=>x.w===cur.w))mcount("cam")}catch(e){};{const d=dayRec();if(r!==0&&S.st[cur.w]){try{petTick("review")}catch(e){}if(!(d.intro||[]).includes(cur.w)){d.rv=(d.rv||0)+1;d.rvw=d.rvw||[];if(!d.rvw.includes(cur.w))d.rvw.push(cur.w)}}d.intro=d.intro||[];d.got=d.got||[];const w=cur.w;if(!S.st[w]&&!d.intro.includes(w))d.intro.push(w);if(r!==0&&d.intro.includes(w)&&!d.got.includes(w)){d.got.push(w);bumpNew()}}const now=Date.now(),old=S.st[cur.w],st=old?{...old}:{b:0};
   if(r===0){if(old&&old.b>=2)st.re=1;st.b=0;st.due=now+INT[0];queue.splice(Math.min(3,queue.length),0,cur)}
   else{st.b=okBox(cur);st.due=now+INT[st.b];delete st.re}
   S.st[cur.w]=st;S.today++;S.total++;touchStreak();addXP(5);vib(12);
