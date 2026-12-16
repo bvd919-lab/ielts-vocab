@@ -2357,11 +2357,18 @@ function dSplit(text){const out=[];let spk="";
     (safe.match(/[^.!?]+[.!?]+["'’”)\]]*|[^.!?]+$/g)||[]).forEach(x=>{x=x.replace(/§/g,".").trim();if(x)out.push({spk,x})})});
   const res=[];out.forEach(o=>{const p=res[res.length-1];if(p&&p.spk===o.spk&&o.x.split(/\s+/).length<3)p.x+=" "+o.x;else res.push({...o})});return res}
 /* text copied from YouTube's "Show transcript" panel: "0:05" lines (or "0:05 text") followed by the words */
+/* a full test video: start a new part where the recording says "section 2" / "part three" */
+function dParts(r){const W={one:1,two:2,three:3,four:4},P=[];let cur=null;
+  r.forEach(o=>{const want=(cur?cur.n:0)+1,ns=[...o.x.matchAll(/\b(?:section|part)\s+(one|two|three|four|[1-4])\b/gi)].map(m=>W[m[1].toLowerCase()]||+m[1]);
+    if(ns.includes(want)&&want<=4){cur={n:want,sents:[]};P.push(cur)}if(!cur){cur={n:0,sents:[]};P.push(cur)}cur.sents.push(o)});
+  return P.filter(p=>p.sents.length>=2)}
 function dYT(text){const L=String(text).replace(/\r/g,"").split(/\n+/).map(x=>x.trim()).filter(Boolean),out=[];let cur=null;
-  const ts=x=>{const m=x.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s+(.*))?$/);if(!m)return null;const t=m[3]!=null?(+m[1])*3600+(+m[2])*60+(+m[3]):(+m[1])*60+(+m[2]);return{t,rest:m[4]||""}};
+  /* copied from the phone it looks like "28:2228 minutes, 22 secondsthe floor is…": time, then a spoken label, then the words */
+  const ts=x=>{const m=x.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(?:\d+\s*hours?,?\s*)?(?:\d+\s*minutes?,?\s*)?(?:\d+\s*seconds?)?\s*(.*)$/);if(!m)return null;
+    const t=m[3]!=null?(+m[1])*3600+(+m[2])*60+(+m[3]):(+m[1])*60+(+m[2]);return{t,rest:(m[4]||"").trim()}};
   L.forEach(x=>{const k=ts(x);if(k){cur={spk:"",x:k.rest,s:k.t};out.push(cur)}else if(cur&&!/^\d+ (seconds?|minutes?)/.test(x))cur.x=(cur.x+" "+x).trim()});
-  const r=out.filter(o=>o.x&&!/^\[(music|applause)\]$/i.test(o.x));if(r.length<3)return null;
-  r.forEach((o,i)=>{o.e=i<r.length-1?r[i+1].s:o.s+6;o.x=o.x.replace(/^>>\s*/,"")});return r}
+  const r=out.filter(o=>o.x&&!/^\[(music|applause)\]$/i.test(o.x)&&!/subscribe|bell icon|notification/i.test(o.x));if(r.length<3)return null;
+  r.forEach((o,i)=>{o.e=Math.min(i<r.length-1?r[i+1].s:o.s+8,o.s+12);o.x=o.x.replace(/^>>\s*/,"")});return r}
 const dNorm=w=>w.toLowerCase().replace(/[’]/g,"'").replace(/^[^a-z0-9']+|[^a-z0-9']+$/g,"");
 const DSTOP=new Set("the a an and or but if so to of in on at for with from by as is are was were be been being am do does did have has had will would can could should may might must shall this that these those there here it its i you he she we they me him her us them my your his our their what which who whom whose when where why how not no yes very just really well right okay ok oh um er yeah then than also about into over some any all more most much many such only own same too out up down off again once each other both few nor now".split(" "));
 let DWORDS=null;const dWords=()=>DWORDS||(DWORDS=new Set(uniq(all()).map(c=>c.w.toLowerCase())));
@@ -2417,7 +2424,8 @@ function renderDict(){const B=$("dBody"),T=$("dTitle");dStop();$("dBackBtn").onc
     ["dT","dU","dX"].forEach(k=>$(k).oninput=()=>$("dErr").textContent="");
     $("dMake").onclick=()=>{const t=$("dT").value.trim(),y=ytId($("dU").value),yt=dYT($("dX").value),sn=yt||dSplit($("dX").value);
       if(!t)return $("dErr").textContent="Give it a name";if(!y)return $("dErr").textContent="That doesn't look like a YouTube link";if(sn.length<2)return $("dErr").textContent="Paste the audioscript (at least two sentences)";
-      const it={id:"d"+Date.now().toString(36),title:t,yt:y,sents:sn,best:{},auto:!!yt};if(yt){dxS().items.push(it);save();toast("Timings taken from the YouTube transcript");DV={mode:"prac",id:it.id,i:0,lv:S.dlv||"easy"};return renderDict()}dxS().items.push(it);save();DV={mode:"mark",id:it.id,i:0};renderDict()};
+      const it={id:"d"+Date.now().toString(36),title:t,yt:y,sents:sn,best:{},auto:!!yt};if(yt){const P=dParts(yt);if(P.length>1){P.forEach((p,k)=>dxS().items.push({...it,id:it.id+"p"+k,title:`${t} · ${p.n?"Part "+p.n:"Intro"}`,sents:p.sents,best:{}}));save();toast(`Split into ${P.length} parts, timings from the YouTube transcript`);DV={mode:"list"};return renderDict()}
+        dxS().items.push(it);save();toast("Timings taken from the YouTube transcript");DV={mode:"prac",id:it.id,i:0,lv:S.dlv||"easy"};return renderDict()}dxS().items.push(it);save();DV={mode:"mark",id:it.id,i:0};renderDict()};
     return}
   const it=dItem();if(!it){DV={mode:"list"};return renderDict()}
   T.textContent=it.title;
@@ -2447,7 +2455,7 @@ function renderDict(){const B=$("dBody"),T=$("dTitle");dStop();$("dBackBtn").onc
       const opts=[...bl.map(b=>b.n)];while(opts.length<bl.length+3&&pool.length){const w=pool.splice(Math.floor(r()*pool.length),1)[0];if(!opts.includes(w))opts.push(w)}
       opts.sort(()=>r()-0.5);body+=`<div class="dopts">${opts.map(o=>`<button class="dopt" data-w="${esc(o)}">${esc(o)}</button>`).join("")}</div>`}}
   B.innerHTML=shell(`<div class="dtabs">${["easy","medium","hard"].map(x=>`<button class="${x===lv?"on":""}" data-lv="${x}">${x[0].toUpperCase()+x.slice(1)}</button>`).join("")}</div>
-    <div class="drow" style="justify-content:space-between"><span class="note">Sentence ${i+1} of ${N}${best?` · last: ${best.p}%`:""}</span><button class="ghost sm" id="dRate">${rate===1?"1×":"0.75×"}</button></div>
+    <div class="drow" style="justify-content:space-between"><span class="note">Sentence <input id="dJump" type="number" inputmode="numeric" min="1" max="${N}" value="${i+1}" style="width:56px;background:var(--surface-2);color:var(--fg);border:0;border-radius:6px;padding:2px 4px"> of ${N}${best?` · last: ${best.p}%`:""}</span><button class="ghost sm" id="dRate">${rate===1?"1×":"0.75×"}</button></div>
     <button class="primary dbig" id="dPlay">▶ Play sentence</button>
     ${z.spk?`<div class="note">${esc(z.spk)}</div>`:""}${body}
     <div class="drow"><button class="ghost sm" id="dPrev" ${i?"":"disabled"}>‹ Prev</button><button class="primary sm" id="dChk">Check</button><button class="ghost sm" id="dNext" ${i<N-1?"":"disabled"}>Next ›</button></div>
@@ -2460,7 +2468,7 @@ function renderDict(){const B=$("dBody"),T=$("dTitle");dStop();$("dBackBtn").onc
   $("dPlay").onclick=play;
   $("dRate").onclick=()=>{S.drate=(S.drate||1)===1?0.75:1;save();$("dRate").textContent=S.drate===1?"1×":"0.75×"};
   B.querySelectorAll("[data-lv]").forEach(b=>b.onclick=()=>{DV.lv=S.dlv=b.dataset.lv;save();renderDict()});
-  $("dPrev").onclick=()=>{DV.i=Math.max(0,i-1);save();renderDict()};$("dNext").onclick=()=>{DV.i=Math.min(N-1,i+1);save();renderDict()};
+  $("dJump").onchange=e=>{const n=Math.round(+e.target.value);if(n>=1&&n<=N){DV.i=n-1;save();renderDict()}else e.target.value=i+1};$("dPrev").onclick=()=>{DV.i=Math.max(0,i-1);save();renderDict()};$("dNext").onclick=()=>{DV.i=Math.min(N-1,i+1);save();renderDict()};
   B.querySelectorAll("[data-adj]").forEach(b=>b.onclick=()=>{const[k,v]=b.dataset.adj.split(",");z[k]=Math.round(((z[k]||0)+ +v)*100)/100;save();play()});
   let sel=0;const gaps=[...B.querySelectorAll(".dgap")];
   const mark=()=>gaps.forEach((g,n)=>g.classList.toggle("cur",n===sel));mark();
