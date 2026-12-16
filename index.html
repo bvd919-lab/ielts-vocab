@@ -2356,12 +2356,6 @@ function dSplit(text){const out=[];let spk="";
     const safe=line.replace(/\b(Mr|Mrs|Ms|Dr|St|No|Prof|etc|e\.g|i\.e)\./gi,"$1§").replace(/(\d)\.(\d)/g,"$1§$2");
     (safe.match(/[^.!?]+[.!?]+["'’”)\]]*|[^.!?]+$/g)||[]).forEach(x=>{x=x.replace(/§/g,".").trim();if(x)out.push({spk,x})})});
   const res=[];out.forEach(o=>{const p=res[res.length-1];if(p&&p.spk===o.spk&&o.x.split(/\s+/).length<3)p.x+=" "+o.x;else res.push({...o})});return res}
-/* text copied from YouTube's "Show transcript" panel: "0:05" lines (or "0:05 text") followed by the words */
-function dYT(text){const L=String(text).replace(/\r/g,"").split(/\n+/).map(x=>x.trim()).filter(Boolean),out=[];let cur=null;
-  const ts=x=>{const m=x.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s+(.*))?$/);if(!m)return null;const t=m[3]!=null?(+m[1])*3600+(+m[2])*60+(+m[3]):(+m[1])*60+(+m[2]);return{t,rest:m[4]||""}};
-  L.forEach(x=>{const k=ts(x);if(k){cur={spk:"",x:k.rest,s:k.t};out.push(cur)}else if(cur&&!/^\d+ (seconds?|minutes?)/.test(x))cur.x=(cur.x+" "+x).trim()});
-  const r=out.filter(o=>o.x&&!/^\[(music|applause)\]$/i.test(o.x));if(r.length<3)return null;
-  r.forEach((o,i)=>{o.e=i<r.length-1?r[i+1].s:o.s+6;o.x=o.x.replace(/^>>\s*/,"")});return r}
 const dNorm=w=>w.toLowerCase().replace(/[’]/g,"'").replace(/^[^a-z0-9']+|[^a-z0-9']+$/g,"");
 const DSTOP=new Set("the a an and or but if so to of in on at for with from by as is are was were be been being am do does did have has had will would can could should may might must shall this that these those there here it its i you he she we they me him her us them my your his our their what which who whom whose when where why how not no yes very just really well right okay ok oh um er yeah then than also about into over some any all more most much many such only own same too out up down off again once each other both few nor now".split(" "));
 let DWORDS=null;const dWords=()=>DWORDS||(DWORDS=new Set(uniq(all()).map(c=>c.w.toLowerCase())));
@@ -2411,13 +2405,13 @@ function renderDict(){const B=$("dBody"),T=$("dTitle");dStop();$("dBackBtn").onc
   if(DV.mode==="add"){T.textContent="Add a recording";
     B.innerHTML=`<label class="dlab">Name<input id="dT" placeholder="Cambridge 16 · Test 1 · Part 1" maxlength="60"></label>
       <label class="dlab">YouTube link<input id="dU" placeholder="https://youtu.be/…" inputmode="url"></label>
-      <label class="dlab">Audioscript<textarea id="dX" rows="10" placeholder="Paste the audioscript from your book, or the YouTube transcript with its times."></textarea></label>
-      <p class="note">No audioscript? On YouTube open the video, tap <b>…more → Show transcript</b>, copy it with the times and paste it here. The app then sets the sentence timings for you (auto captions can have mistakes).<br>Or take a photo of the audioscript page in your book, copy the text from the photo, and paste it.</p>
+      <label class="dlab">Audioscript<textarea id="dX" rows="10" placeholder="Paste the audioscript from the back of your book. Lines like WOMAN: … are fine."></textarea></label>
+      <p class="note">Tip: take a photo of the audioscript page, copy the text from the photo, and paste it here.</p>
       <div class="note" id="dErr" style="color:#ff8a8a"></div><button class="primary" id="dMake">Next: mark the timings</button>`;
     ["dT","dU","dX"].forEach(k=>$(k).oninput=()=>$("dErr").textContent="");
-    $("dMake").onclick=()=>{const t=$("dT").value.trim(),y=ytId($("dU").value),yt=dYT($("dX").value),sn=yt||dSplit($("dX").value);
+    $("dMake").onclick=()=>{const t=$("dT").value.trim(),y=ytId($("dU").value),sn=dSplit($("dX").value);
       if(!t)return $("dErr").textContent="Give it a name";if(!y)return $("dErr").textContent="That doesn't look like a YouTube link";if(sn.length<2)return $("dErr").textContent="Paste the audioscript (at least two sentences)";
-      const it={id:"d"+Date.now().toString(36),title:t,yt:y,sents:sn,best:{},auto:!!yt};if(yt){dxS().items.push(it);save();toast("Timings taken from the YouTube transcript");DV={mode:"prac",id:it.id,i:0,lv:S.dlv||"easy"};return renderDict()}dxS().items.push(it);save();DV={mode:"mark",id:it.id,i:0};renderDict()};
+      const it={id:"d"+Date.now().toString(36),title:t,yt:y,sents:sn,best:{}};dxS().items.push(it);save();DV={mode:"mark",id:it.id,i:0};renderDict()};
     return}
   const it=dItem();if(!it){DV={mode:"list"};return renderDict()}
   T.textContent=it.title;
