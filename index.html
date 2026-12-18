@@ -3268,13 +3268,20 @@ async function aiError(res){let msg="";try{const j=await res.json();msg=j?.error
   const m=msg.toLowerCase();
   if(res.status===401||res.status===403||m.includes("api key")||m.includes("api_key")||m.includes("authentication"))return{code:"bad_key",message:msg};
   if(res.status===429)return{code:m.includes("quota")?"quota":"rate_limited",message:msg};
-  return{code:"upstream_error",message:msg||("HTTP "+res.status)}}
+  return{code:"upstream_error",status:res.status,message:msg||("HTTP "+res.status)}}
 /* if Google renames or retires a model, ask the API which Flash models exist and use the newest */
 async function pickGeminiModel(key,tier){const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200",{headers:{"x-goog-api-key":key}});
   if(!r.ok)return null;const ms=((await r.json()).models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes("generateContent")).map(m=>m.name.replace(/^models\//,""));
   const want=tier==="quick"?/^gemini-(\d+(?:\.\d+)?)-flash-lite$/:/^gemini-(\d+(?:\.\d+)?)-flash$/;
   const c=ms.map(n=>[n,(n.match(want)||[])[1]]).filter(x=>x[1]).sort((a,b)=>parseFloat(b[1])-parseFloat(a[1]));return c[0]?.[0]||null}
-async function aiCall(prompt,opts,json){
+/* Gemini often answers 503 "model overloaded" or drops the connection for a moment; try again by itself
+   (up to 3 more times, waiting a little longer each time) before showing an error */
+async function aiCall(prompt,opts,json){const wait=ms=>new Promise(r=>setTimeout(r,ms));let last;
+  for(let k=0;k<4;k++){try{return await aiCall1(prompt,k>=2?{...opts,modelTier:"quick"}:opts,json)}
+    catch(e){last=e;const retry=e&&(e.code==="upstream_error"||e.code==="network"||e.code==="empty_completion"||e.code==="invalid_json"||(e.code==="rate_limited"&&k<1));
+      if(!retry||opts.signal?.aborted)throw e;await wait(700*2**k)}}
+  throw last}
+async function aiCall1(prompt,opts,json){
   const prov=S.aiProv==="claude"?"claude":"gemini",key=(S.aiKey||"").trim();
   const tier=opts.modelTier==="quick"?"quick":"default";let model=(prov==="gemini"&&S.gm?.[tier])||AI_MODELS[prov][tier];
   const imgs=opts.images||[];
@@ -3314,7 +3321,7 @@ function getSample(){if(!(S.aiKey||"").trim())return null;
   return f}
 
 const ERR={bad_key:"API key not accepted — check it in Profile",network:"No internet connection. Try again.",quota:"API quota used up. Wait a while and try again.",not_granted:"This page hasn't been allowed to use Claude",sampling_disabled:"Claude isn't available for this account here",rate_limited:"Too many requests. Wait a moment and try again.",session_expired:"Please sign in to Claude again",invalid_json:"The AI reply was incomplete. Try again.",refused:"Can't do that one. Try rephrasing."};
-const errMsg=e=>ERR[e?.code]||"Connection failed. Try again.";
+const errMsg=e=>ERR[e?.code]||(e?.status>=500?"The AI server is busy right now. Try again in a minute.":"Connection failed. Try again.");
 const NOAI="No API key yet — go to Profile > AI settings";
 function md(t){const lines=esc(t).split("\n");let h="",inUl=false;
   const inl=s=>s.replace(/\*\*(.+?)\*\*/g,"<b>$1</b>");
