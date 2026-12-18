@@ -2847,7 +2847,8 @@ let queue=[],cur=null,ctype="card",hist=[],answered=false,checkCtl=null;
 function buildQueue(){if(S.filter==="plan"){queue=planQueue();return}const now=Date.now(),cs=uniq(cardsFor(S.filter)).filter(c=>!S.known.includes(c.w));
   const due=cs.filter(c=>S.st[c.w]&&S.st[c.w].due<=now).sort((a,b)=>S.st[a.w].due-S.st[b.w].due);
   const nw=cs.filter(c=>!S.st[c.w]).sort(()=>Math.random()-.5);
-  queue=[...due,...nw]}
+  /* mix: one new word after every review (not all reviews first), so new words show up straight away */
+  queue=[];const n=Math.max(due.length,nw.length);for(let i=0;i<n;i++){if(i<due.length)queue.push(due[i]);if(i<nw.length)queue.push(nw[i])}}
 function next(){if(!queue.length)buildQueue();
   if(!queue.length){showDone();return} if(cur)hist.push(cur); show(queue.shift())}
 function showDone(){cur=null;checkCtl?.abort();$("stage").hidden=true;$("task").hidden=true;$("dock").hidden=true;$("done").hidden=false;sessionSummary();
