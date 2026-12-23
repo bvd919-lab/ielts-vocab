@@ -2762,9 +2762,7 @@ function planDay(){const now=new Date(),wd=(now.getDay()+6)%7,ph=trPhase(now),wk
     it("speak","🗣️","Speaking Parts 2–3: record 2 topics (60 min)","2-min talk + 2–3 follow-up questions each"),
     it("plan","🗓️","Review the week's words + plan next week (30 min)","Prepare next week's books and questions")]}}
 const dayRec=()=>{if(!S.pd||S.pd.day!==todayStr)S.pd={day:todayStr,nw:0,ck:{},full:0};return S.pd};
-function goalTarget(){if(S.filter!=="plan")return S.goal;return planDay().nw+revT()}
-/* what the ring counts: in Today's plan, new words learned + reviews passed (not every tap) */
-function goalDone(){if(S.filter!=="plan")return S.today;const r=dayRec();return (r.nw||0)+(r.rv||0)}
+function goalTarget(){if(S.filter!=="plan")return S.goal;const r=dayRec();if(r.due0==null){r.due0=dueAll().length;save()}return planDay().nw+Math.max(revT(),r.due0)}
 function newLeft(){return Math.max(0,planDay().nw-dayRec().nw)}
 function dueAll(){const now=Date.now();return uniq(all()).filter(c=>!S.known.includes(c.w)&&S.st[c.w]&&S.st[c.w].due<=now)}
 /* latest Cambridge notes batch: shown first among new words */
@@ -2778,17 +2776,13 @@ function planPool(){const a=uniq(all()).filter(c=>!S.known.includes(c.w)&&!S.st[
   return C.concat(L,H)}
 function revExtra(){const cam=new Set(cardsFor("cambridge").map(c=>c.w)),now=Date.now();
   return uniq(all()).filter(c=>S.st[c.w]&&S.st[c.w].due>now&&!S.known.includes(c.w)).sort((a,b)=>(cam.has(b.w)-cam.has(a.w))||(S.st[a.w].b-S.st[b.w].b)||(S.st[a.w].due-S.st[b.w].due))}
-/* words you pressed Again on (still learning) always come back; other reviews stop at the daily quota */
-const isLearning=c=>S.st[c.w]&&S.st[c.w].b===0;
-function revLeft(){const r=dayRec(),D=dueAll(),lrn=D.filter(isLearning).length,rest=D.length-lrn,done=new Set(r.rvw||[]),need=Math.max(0,revT()-(r.rv||0));
-  const pool=rest+revExtra().filter(c=>!done.has(c.w)).length;return lrn+Math.min(need,pool)}
+function revLeft(){const r=dayRec(),due=dueAll().length,done=new Set(r.rvw||[]),more=Math.max(0,revT()-(r.rv||0)-due);
+  return due+Math.min(more,revExtra().filter(c=>!done.has(c.w)).length)}
 function planQueue(){const cam=new Set(cardsFor("cambridge").map(c=>c.w)),now=Date.now();
   // reviews: Cambridge words first, then the rest
-  const r=dayRec(),D=dueAll(),lrn=D.filter(isLearning),cap=Math.max(0,revT()-(r.rv||0)),nw=planPool().slice(0,newLeft()),q=[];
-  // reviews: most overdue first (Cambridge first among equals), only up to today's quota
-  const due=lrn.concat(D.filter(c=>!isLearning(c)).sort((a,b)=>(S.st[a.w].due-S.st[b.w].due)||(cam.has(b.w)-cam.has(a.w))).slice(0,cap));
-  // top up: if fewer words are due than the quota, add extra practice of learned words (Cambridge first, weakest first)
-  const need=Math.max(0,cap-(due.length-lrn.length));
+  const due=dueAll().sort((a,b)=>(cam.has(b.w)-cam.has(a.w))||(S.st[a.w].due-S.st[b.w].due)),nw=planPool().slice(0,newLeft()),q=[];
+  // top up: if fewer words are due than the daily review target, add extra practice of learned words (Cambridge first, weakest first)
+  const r=dayRec(),need=Math.max(0,revT()-(r.rv||0)-due.length);
   if(need){const dueSet=new Set(due.map(c=>c.w)),done=new Set(r.rvw||[]);
     due.push(...revExtra().filter(c=>!dueSet.has(c.w)&&!done.has(c.w)).slice(0,need))}
   // mix: one new word, then one review, so new words keep coming even with many reviews
@@ -2801,7 +2795,7 @@ function bumpNew(){dayRec().nw++;try{petTick("new");petTick("bird")}catch(e){};r
 function checkPlanDone(){const s=planStats(),r=dayRec();if(s.all>=s.tot&&!r.full){r.full=1;try{logDay("f")}catch(e){};petReward(5,2,"Full plan day");save();setTimeout(()=>{try{celebrate("🎯","Today's plan complete!","Every goal for today is done")}catch(e){}},400)}}
 function renderPlanBar(){const b=$("planBar");if(!b)return;const s=planStats(),days=examDays();
   b.innerHTML=`<span class="pb-ring" style="--p:${s.all/s.tot*100}"><b>${s.all}/${s.tot}</b></span>
-    <span class="pb-t"><b>Today's plan</b><span>🆕 ${Math.min(s.newN,s.newT)}/${s.newT} new · 🔁 ${Math.min(s.rvN,revT())}/${revT()} review · ✅ ${s.ticked}/${s.items} tasks</span></span>
+    <span class="pb-t"><b>Today's plan</b><span>🆕 ${Math.min(s.newN,s.newT)}/${s.newT} new · 🔁 ${s.rvN}/${Math.max(s.rvT,revT())} review · ✅ ${s.ticked}/${s.items} tasks</span></span>
     <span class="pb-city" title="Word City"><i class="coin"></i><b>${city().coins>=10000?Math.round(city().coins/1000)+"k":city().coins}</b><small>City</small></span><span class="pb-x">${days!=null?`<b>${days}</b>days`:""}</span>`}
 function examDays(){const t=Date.parse((S.exam||"")+"T09:00:00");return isNaN(t)?null:Math.max(0,Math.ceil((t-Date.now())/864e5))}
 const CAM_BOOKS=[11,12,13,14,15,16,17,18,19],camKey=(b,t)=>b+"-"+t;
@@ -2887,7 +2881,7 @@ function renderPlan(){const box=$("planBox");if(!box)return;const s=planStats(),
     <h3 class="sech">Today</h3>
     <div class="pl-list">
       ${row(s.newDone,"🆕",`Learn ${s.newT} new words (${Math.min(s.newN,s.newT)}/${s.newT})`,"📘 Cambridge first, then 🎧 Listening hard words")}
-      ${row(s.revDone,"🔁",`Review ${revT()} words (${Math.min(s.rvN,revT())}/${revT()})`,s.due>revT()?`Most overdue first. ${s.due} words are due; the rest wait for the next days`:s.due?`${s.due} due now, then extra practice of your weakest words`:"Topping up with your weakest words (Cambridge first)")}
+      ${row(s.revDone,"🔁",`Review ${Math.max(s.rvT,revT())} words (${s.rvN}/${Math.max(s.rvT,revT())})`,s.due?`${s.due} due now first, then extra practice of your weakest words (Cambridge first)`:"Due words are done; topping up with your weakest words (Cambridge first)")}
       ${s.p.items.map(([k,ic,t,sub])=>`<button class="pl-row tick${r.ck[k]?" pl-done":""}" data-k="${k}"><span class="pl-ck">${r.ck[k]?"✓":""}</span><span class="pl-ic">${ic}</span><span class="pl-t"><b>${esc(t)}</b>${sub?`<span>${esc(sub)}</span>`:""}</span></button>`).join("")}
     </div>
     <button class="primary" id="plGo">${s.newDone&&s.revDone?"Practise more words":"Start today's words"}</button>
@@ -2956,7 +2950,7 @@ const SCHEMA=`{"word":"lowercase word","pron":"syllables with stress in caps e.g
 
 /* ---------- header ---------- */
 function header(){try{renderPlanBar()}catch(e){}$("streakStat").classList.toggle("lit",S.last===todayStr);
-  $("streak").textContent=S.streak;$("today").textContent=goalDone();{const g=goalTarget();$("goal").textContent=g;
+  $("streak").textContent=S.streak;$("today").textContent=S.today;{const g=goalTarget();$("goal").textContent=g;
   $("goalRing").style.setProperty("--p",Math.min(100,S.today/g*100))}
   {const l=LV();$("lvl").textContent=l.L;$("lvlRing").style.setProperty("--p",l.into/l.need*100)}}
 function fillFilter(){const sel=$("filter");sel.innerHTML="";
@@ -3077,7 +3071,7 @@ function rate(r){if(!cur)return;try{logDay("c");if(r!==0&&cardsFor("cambridge").
   else{st.b=okBox(cur);st.due=now+INT[st.b];delete st.re}
   S.st[cur.w]=st;S.today++;S.total++;touchStreak();addXP(5);vib(12);
   sess.n++;bump($("today").parentElement);
-  if(goalDone()===goalTarget()){S.goalHit++;setTimeout(()=>celebrate("🎯","Daily goal reached!",`${S.today} cards today. Great work!`),350)}
+  if(S.today===goalTarget()){S.goalHit++;setTimeout(()=>celebrate("🎯","Daily goal reached!",`${S.today} cards today. Great work!`),350)}
   save();header();checkAch();next()}
 /* Some in-app web views (e.g. the Claude Android app) have no text-to-speech; fall back to a dictionary link */
 let HAS_TTS=false;try{HAS_TTS=!!window.speechSynthesis&&typeof window.SpeechSynthesisUtterance==="function"}catch(e){}
@@ -3323,7 +3317,7 @@ function renderProfile(){const P=$("profile");const _l=LV(),lvl=_l.L,into=_l.int
     <div class="tiles"><div class="tile"><b>🔥 ${S.streak}</b><span>Day streak</span></div><div class="tile"><b>${a.length-sb.n.new}</b><span>Words studied</span></div><div class="tile"><b>${avg??"–"}</b><span>Avg writing score</span></div></div>
     <div class="panel"><div class="rowb"><h3>Badges</h3><span class="note">${ACH.filter(a=>S.ach[a.id]).length}/${ACH.length}</span></div>
       <div class="achs">${ACH.map(a=>`<div class="achb${S.ach[a.id]?" on":""}" title="${esc(a.how)}"><b>${a.ic}</b>${esc(a.name)}</div>`).join("")}</div></div>
-    <div class="panel">${S.filter==="plan"?`<span class="note">📅 Today's plan is on: your daily goal is today's new words + today's review quota (${goalTarget()} words). Extra overdue words wait for the next days. This setting is used for other decks.</span>`:""}<div class="rowb"><h3>Daily goal</h3><select id="goalSel" aria-label="Daily goal">${[6,12,20,30,50].map(n=>`<option value="${n}"${n===S.goal?" selected":""}>${n} cards</option>`).join("")}</select></div>
+    <div class="panel">${S.filter==="plan"?`<span class="note">📅 Today's plan is on: your daily goal is today's new words + the reviews that were due this morning (${goalTarget()} cards). This setting is used for other decks.</span>`:""}<div class="rowb"><h3>Daily goal</h3><select id="goalSel" aria-label="Daily goal">${[6,12,20,30,50].map(n=>`<option value="${n}"${n===S.goal?" selected":""}>${n} cards</option>`).join("")}</select></div>
       <div class="rowb"><h3>Mix in writing tasks</h3><select id="mixSel" aria-label="Writing practice frequency">${[["off","Off"],["some","Sometimes"],["often","Often"]].map(([v,n])=>`<option value="${v}"${v===S.mix?" selected":""}>${n}</option>`).join("")}</select></div>
       <span class="note">Sentence and meaning tasks only appear for words you've seen before</span>
       <h3>Quiz types</h3>
