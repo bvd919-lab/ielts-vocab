@@ -338,6 +338,13 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 .phpop>b{font:800 17px var(--display);color:var(--familiar);padding-right:80px}.phpop .x{position:absolute;right:6px;top:6px}.phpop .say{position:absolute;right:44px;top:6px}
 .bad{color:var(--bad)}.bad::before{content:"✗ "}.good{color:var(--confident)}.good::before{content:"✓ "}.phpop .bad::before,.phpop .good::before{content:""}
 .wtxt{width:100%;box-sizing:border-box;min-height:260px;background:var(--surface);color:var(--fg);border:1.5px solid var(--surface-3);border-radius:14px;padding:12px;font:15px/1.6 Georgia,serif;resize:vertical}
+.sbmode{display:flex;background:var(--surface);border-radius:99px;padding:4px}.sbmode button{flex:1;padding:9px 0;border-radius:99px;font:700 13px var(--display);color:var(--muted);background:none}.sbmode button.on{background:var(--surface-3);color:var(--fg)}
+.sbnav{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.sbnav::-webkit-scrollbar{display:none}.sbnav button{flex:none;padding:8px 12px;border-radius:99px;background:var(--surface);color:var(--muted);font:700 12.5px var(--display)}.sbnav button.ok{color:var(--confident)}.sbnav button.now{background:var(--surface-3);color:var(--fg)}
+.sbtask summary,.sbfacts summary{cursor:pointer;font:700 13px var(--display);color:var(--muted);padding:6px 0}.sbfacts{background:var(--surface);border-radius:12px;padding:4px 12px}.sbfacts .note{padding-bottom:6px}
+#sbQ{display:flex;flex-direction:column;gap:16px}.sbq{display:flex;flex-direction:column;gap:8px}.sbq>b{font:700 15px var(--display)}
+.sbo{padding:9px 13px;border-radius:12px;background:var(--surface-2);color:var(--fg);font:600 13px var(--display);text-align:left}.sbo:disabled{opacity:.55}.sbo.ok{background:var(--confident);color:#0f2a1a;opacity:1}.sbo.no{background:#7a2b2b;color:#fff;opacity:1}
+.sbhint{background:var(--surface);border-radius:12px;padding:10px 12px;line-height:1.5}.sbl{display:flex;flex-direction:column;gap:6px;font:700 13px var(--display)}.sbp{min-height:60px}
+.sbpar{display:flex;flex-direction:column;gap:4px;text-align:left;background:var(--surface);border-radius:14px;padding:12px;color:var(--fg);font:15px/1.6 Georgia,serif;white-space:pre-wrap}
 .wres{display:flex;gap:14px;align-items:center}.dsp{font:800 18px var(--display)}
 .crit{display:grid;grid-template-columns:130px 1fr 32px;gap:8px;align-items:center;font-size:13px}.crit b{text-align:right}
 .fix{background:var(--surface);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:3px;font-size:14px}
@@ -2389,6 +2396,114 @@ function bandHTML(m){let html=esc(m.essay);m.ph.forEach((ph,i)=>{const e=esc(ph.
   return html.split(/\n\s*\n|\n/).filter(x=>x.trim()).map(p=>`<p>${p}</p>`).join("")}
 function bandChips(cur,id){return`<div class="bands" id="${id}">${WBANDS.map(b=>`<button class="${b===cur?"on":""}" data-b="${b}">${b}</button>`).join("")}</div>`}
 /* ---- Writing article ---- */
+/* ===== Write step by step: read the chart / plan first, then one paragraph at a time, then the whole essay =====
+   Kept in S.wp[id].sb, separate from the "Full essay" text (S.wp[id].essay), so neither overwrites the other. */
+const SB1=[["intro","Introduction",25,"Say what the chart shows, in your own words. Change the words in the question; don't copy it.","เขียนโจทย์ใหม่ด้วยคำของเรา บอกว่ากราฟแสดงอะไร ที่ไหน ช่วงปีไหน"],
+  ["ov","Overview",35,"The 2 biggest things you notice. No numbers here.","จุดเด่นที่สุด 2 อย่าง ยังไม่ต้องใส่ตัวเลข"],
+  ["b1","Body 1",50,"Describe the first group. Use numbers and years.","อธิบายกลุ่มแรก ใส่ตัวเลขกับปีจากกราฟ"],
+  ["b2","Body 2",50,"Describe the rest, and compare it with the first group.","อธิบายส่วนที่เหลือ แล้วเทียบกับกลุ่มแรก"]];
+const SB2=[["intro","Introduction",45,"Introduce the topic in your own words, then give your answer in one sentence.","เกริ่นเรื่องด้วยคำของเรา แล้วบอกคำตอบของเรา 1 ประโยค"],
+  ["b1","Body 1",90,"One main idea: say it, explain why, then give an example.","1 ไอเดียหลัก: บอกไอเดีย → อธิบายเหตุผล → ยกตัวอย่าง"],
+  ["b2","Body 2",90,"Your second main idea: say it, explain why, then give an example.","ไอเดียที่ 2: บอกไอเดีย → อธิบายเหตุผล → ยกตัวอย่าง"],
+  ["con","Conclusion",35,"Repeat your answer in different words. No new ideas.","สรุปคำตอบเดิมด้วยคำใหม่ ห้ามเพิ่มไอเดียใหม่"]];
+const sbSteps=a=>a.t===1?SB1:SB2,sbTh=()=>!S.l2||S.l2==="th";
+const SB_PLAN={"Opinion":["Do you agree or disagree?","Reason 1 + example","Reason 2 + example"],"Discussion":["Your own opinion","View 1: why some people think this","View 2: why others disagree"],
+  "Problem / Solution":["Your main point in one sentence","Causes (1–2)","Solutions (1–2)"],"Advantages / Disadvantages":["Which side is stronger?","Advantages (1–2) + example","Disadvantages (1–2) + example"],
+  "Two-part question":["Your main point in one sentence","Answer to the first question","Answer to the second question"]};
+/* the articles' own type (a.ty) describes the model question; the question you write about can be a different type */
+function sbType(a){const q=a.q2.toLowerCase();return/discuss both/.test(q)?"Discussion":/agree or disagree/.test(q)?"Opinion":/outweigh/.test(q)?"Advantages / Disadvantages":/positive or negative/.test(q)?"Two-part question":/causes|solutions/.test(q)?"Problem / Solution":"Opinion"}
+/* sentence starters: tap to put one in the box */
+function sbStart(a,k){const K={line:"line graph",bar:"bar chart",pie:"pie charts",table:"table"}[a.ch2?.k]||"chart",pl=a.ch2?.k==="pie",y=sbYears(a);
+  if(a.t===1)return{intro:[`The ${K} ${pl?"compare":"compares"} `,`The ${K} ${pl?"show":"shows"} how `],ov:["Overall, it is clear that ","The most noticeable change was "],
+    b1:[y?`In ${y[0]}, `:"The highest figure was ","This figure then "],b2:["By contrast, ",y?`By ${y[1]}, `:"The lowest figure was "]}[k];
+  const t=sbType(a);return{intro:["It is often argued that ",t==="Discussion"?"This essay will discuss both views before ":"In my opinion, "],
+    b1:t==="Discussion"?["On the one hand, "]:t==="Problem / Solution"?["The main cause of this is "]:t==="Advantages / Disadvantages"?["The main advantage is that "]:["The main reason is that ","For example, "],
+    b2:t==="Discussion"?["On the other hand, "]:t==="Problem / Solution"?["One possible solution is to "]:t==="Advantages / Disadvantages"?["However, one disadvantage is that "]:["Another reason is that ","For example, "],
+    con:["In conclusion, ","To sum up, "]}[k]}
+function sbYears(a){const c=a.ch2;if(!c)return null;const xs=(c.k==="line"||c.k==="table"?c.x:c.s.map(r=>r[0])).map(v=>(String(v).match(/\b(?:19|20)\d\d\b/)||[])[0]);return xs.length>1&&xs.every(Boolean)?[xs[0],xs[xs.length-1]]:null}
+const SB_T=["Went up","Went down","Up, then down","Down, then up","About the same"];
+function sbTrend(v){const f=v[0],l=v[v.length-1],mx=Math.max(...v),mn=Math.min(...v),r=mx||1,i=v.indexOf(mx),j=v.indexOf(mn);
+  if((mx-mn)/r<.03)return 4;if(i>0&&i<v.length-1&&(mx-l)/r>=.1&&(mx-f)/r>=.1)return 2;if(j>0&&j<v.length-1&&(l-mn)/r>=.1&&(f-mn)/r>=.1)return 3;return l>f?0:1}
+/* questions about the chart, worked out from its numbers (no AI) */
+function sbQuiz(a){const c=a.ch2,Q=[],best=(L,hi)=>{const v=L.map(x=>x[1]),m=hi?Math.max(...v):Math.min(...v);return L.map((x,i)=>x[1]===m?i:-1).filter(i=>i>=0)};
+  const pick=(q,L,hi)=>Q.push({q,o:L.map(x=>x[0]),ok:best(L,hi),f:L.map(x=>`${x[0]} ${x[1]}`).join(" · ")});
+  if(c.k==="table"){c.x.forEach((x,i)=>{const L=c.s.map(r=>[r[0],r[1][i]]);pick(`Highest: ${x}?`,L,true);pick(`Lowest: ${x}?`,L,false)});return Q}
+  const rows=c.k==="line"?c.s.map(r=>[r[0],r[1]]):c.x.map((x,i)=>[x,c.s.map(r=>r[1][i])]),pts=c.k==="line"?c.x:c.s.map(r=>r[0]),n=pts.length-1;
+  rows.forEach(([nm,v])=>Q.push({q:`${nm}: what happened from ${pts[0]} to ${pts[n]}?`,o:n>1?SB_T:[SB_T[0],SB_T[1],SB_T[4]],ok:[n>1?sbTrend(v):{0:0,1:1,4:2}[sbTrend(v)]],f:v.map((z,i)=>`${pts[i]}: ${z}`).join(" → ")}));
+  [0,n].forEach(i=>pick(`Which was highest in ${pts[i]}?`,rows.map(([nm,v])=>[nm,v[i]]),true));return Q}
+/* model phrases that belong to this kind of paragraph */
+function sbPhr(a,k){const P=wrParse(a),par=a.m.split(/\n\n+/),of=[];par.forEach((x,i)=>(x.match(/\[\[/g)||[]).forEach(()=>of.push(i)));
+  const L=par.length-1,at=a.t===1?{intro:[0],ov:[1],b1:[2],b2:[3]}[k]:{intro:[0],b1:[1],b2:Array.from({length:Math.max(0,L-2)},(_,i)=>i+2),con:[L]}[k];
+  return P.ph.map((p,i)=>[p,i]).filter(([p,i])=>at.includes(of[i]))}
+const sbS=s=>(s.sb=s.sb||{st:0,p:{},fb:{},g:{},pl:[]});
+const sbJoin=(a,sb)=>sbSteps(a).map(x=>(sb.p[x[0]]||"").trim()).filter(Boolean).join("\n\n");
+/* checks that need no AI */
+function sbLocal(k,t,min){const n=wc(t),o=[];if(n<min*.7)o.push(`${n} words so far. Aim for about ${min}.`);
+  if(k==="ov"&&/\d/.test(t.replace(/\b(?:19|20)\d\d\b/g,"")))o.push("Leave the numbers for the body paragraphs.");
+  if((k==="b1"||k==="b2")&&min===50&&!/\d/.test(t.replace(/\b(?:19|20)\d\d\b/g,"")))o.push("Add numbers from the chart.");return o}
+function sbFacts(a){const c=a.ch2;if(!c)return"";const u=c.u?` (${esc(c.u)})`:"";
+  const rows=c.k==="bar"||c.k==="pie"?c.x.map((x,i)=>[x,c.s.map(r=>`${r[0]}: ${r[1][i]}`)]):c.s.map(r=>[r[0],r[1].map((v,i)=>`${c.x[i]}: ${v}`)]);
+  return`<details class="sbfacts"><summary>Numbers from the chart${u}</summary>${rows.map(([n,v])=>`<div class="note"><b>${esc(n)}</b> ${esc(v.join(" · "))}</div>`).join("")}</details>`}
+function renderSB(a,s,box,task,showPh){const sb=sbS(s),ST=sbSteps(a),N=ST.length,st=Math.max(0,Math.min(sb.st,N+1)),go=n=>{sb.st=n;save();renderPrac()};
+  const names=[a.t===1?"Chart":"Plan",...ST.map(x=>x[1]),"Finish"],done=i=>i===0?!!sb.g0:i<=N?wc(sb.p[ST[i-1][0]]||"")>=8:false;
+  const nav=`<div class="sbnav">${names.map((n,i)=>`<button data-st="${i}" class="${i===st?"now":""}${done(i)?" ok":""}">${done(i)?"✓ ":""}${n}</button>`).join("")}</div>`;
+  const tsk=`<details class="sbtask" ${a.t===1||st===0?"open":""}><summary>Question${a.t===1?" and chart":""}</summary>${task(a.q2,a.ch2)}</details>`;
+  const wire=()=>{box.querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>go(+b.dataset.st));const v=box.querySelector(".sbnav"),w=v?.querySelector(".now");if(w)v.scrollLeft=w.offsetLeft-v.offsetLeft-60};
+  if(st===0&&a.t===1){const Q=sbQuiz(a);
+    box.insertAdjacentHTML("beforeend",`${nav}${tsk}<h3 class="sech">Read the chart first</h3>${sbTh()?`<div class="note">อ่านกราฟให้ถูกก่อนเขียน แตะคำตอบ แอปเฉลยให้ทันที</div>`:""}<div id="sbQ">${Q.map((q,i)=>`<div class="sbq" data-q="${i}"><b>${esc(q.q)}</b><div class="chips2">${q.o.map((o,j)=>`<button class="sbo" data-o="${j}">${esc(o)}</button>`).join("")}</div><div class="note sbf"></div></div>`).join("")}</div><button class="primary" id="sbNext">Next: Introduction →</button>`);
+    const paint=i=>{const v=sb.g[i],q=Q[i],d=box.querySelector(`[data-q="${i}"]`);if(v==null)return;const ok=q.ok.includes(v);
+      d.querySelectorAll(".sbo").forEach((b,j)=>{b.disabled=true;b.classList.toggle("ok",q.ok.includes(j));b.classList.toggle("no",j===v&&!ok)});d.querySelector(".sbf").innerHTML=`<span class="${ok?"good":"bad"}">${ok?"Right":"Not quite"}</span> · ${esc(q.f)}`};
+    Q.forEach((q,i)=>{paint(i);box.querySelectorAll(`[data-q="${i}"] .sbo`).forEach(b=>b.onclick=()=>{sb.g[i]=+b.dataset.o;if(Q.every((_,k)=>sb.g[k]!=null))sb.g0=1;save();sfx(q.ok.includes(sb.g[i])?"right":"again");paint(i)})});
+    $("sbNext").onclick=()=>go(1);wire();return}
+  if(st===0){const F=SB_PLAN[sbType(a)];
+    box.insertAdjacentHTML("beforeend",`${nav}${tsk}<h3 class="sech">Plan before you write</h3><div class="note">${sbTh()?"จดสั้นๆ พอ ใช้ภาษาไทยได้ แอปจะโชว์โน้ตนี้ให้ดูตอนเขียนแต่ละย่อหน้า":"Short notes are enough. You'll see them while you write."}</div>
+      ${F.map((f,i)=>`<label class="sbl">${esc(f)}<textarea class="wtxt sbp" data-i="${i}" rows="2">${esc(sb.pl[i]||"")}</textarea></label>`).join("")}<button class="primary" id="sbNext">Next: Introduction →</button>`);
+    box.querySelectorAll(".sbp").forEach(t=>t.oninput=()=>{sb.pl[+t.dataset.i]=t.value;sb.g0=[0,1,2].every(i=>(sb.pl[i]||"").trim())?1:0;save()});
+    $("sbNext").onclick=()=>go(1);wire();return}
+  if(st===N+1){const txt=sbJoin(a,sb),n=wc(txt),min=a.t===1?150:250,miss=ST.filter((x,i)=>!done(i+1));
+    box.insertAdjacentHTML("beforeend",`${nav}<h3 class="sech">Your whole essay</h3>${ST.map((x,i)=>`<button class="sbpar" data-st="${i+1}"><span class="note">${x[1]} · tap to edit</span>${sb.p[x[0]]?esc(sb.p[x[0]].trim()):`<i class="note">Not written yet</i>`}</button>`).join("")}
+      <div class="note"><b style="color:${n>=min?"var(--confident)":"var(--learning)"}">${n}</b> words · min ${min}${n<min?". A short answer loses marks, so add a little to the body paragraphs.":""}</div>
+      ${miss.length?`<div class="note">Still to write: ${miss.map(x=>x[1]).join(", ")}</div>`:""}
+      <button class="primary" id="wChk">✨ Get my band</button>${getSampleSafe()?"":`<button class="ghost" id="wSkip">Mark as done without AI</button><p class="note">${NOAI}</p>`}`);
+    $("wChk").onclick=()=>checkEssay(a,txt);if($("wSkip"))$("wSkip").onclick=()=>{s.skip=1;save();planAuto("write");toast("Marked as done");PR.mode="list";renderPrac()};wire();return}
+  const[k,nm,min,en,th]=ST[st-1],ph=sbPhr(a,k),note=a.t===2?(k==="b1"?sb.pl[1]:k==="b2"?sb.pl[2]:sb.pl[0]):"";
+  box.insertAdjacentHTML("beforeend",`${nav}${tsk}<h3 class="sech">${nm} <span class="note">about ${min} words</span></h3><div class="sbhint">${esc(en)}${sbTh()?`<div class="note">${esc(th)}</div>`:""}${(note||"").trim()?`<div class="note"><b>Your plan:</b> ${esc(note)}</div>`:""}</div>
+    ${a.t===1&&k!=="intro"?sbFacts(a):""}
+    <div class="note">Tap to start with:</div><div class="chips2">${sbStart(a,k).map((x,i)=>`<button class="sbo" data-start="${i}">${esc(x.trim())} …</button>`).join("")}</div>
+    ${ph.length?`<div class="note">Phrases you can use:</div><div class="chips2">${ph.map(([p,i])=>`<button class="ph chip" data-i="${i}">${esc(p.p)}</button>`).join("")}</div>`:""}
+    <textarea id="sbT" class="wtxt" style="min-height:130px" placeholder="Write only this paragraph…" spellcheck="false">${esc(sb.p[k]||"")}</textarea><div class="note" id="sbN"></div>
+    <div id="sbFb"></div><button class="primary" id="sbChk">✨ Check this paragraph</button><button class="ghost" id="sbNext">Next: ${names[st+1]} →</button>`);
+  const ta=$("sbT"),cnt=()=>{const n=wc(ta.value);$("sbN").innerHTML=`<b style="color:${n>=min*.7?"var(--confident)":"var(--learning)"}">${n}</b> words · aim for about ${min}`};cnt();
+  ta.oninput=()=>{sb.p[k]=ta.value;clearTimeout(sbTm);sbTm=setTimeout(()=>{sbTm=0;save()},500);cnt()};
+  box.querySelectorAll("[data-start]").forEach(b=>b.onclick=()=>{const x=sbStart(a,k)[+b.dataset.start],v=ta.value.replace(/\s+$/,"");ta.value=(v?v+" ":"")+x;ta.oninput();ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)});
+  box.querySelectorAll(".ph").forEach(b=>b.onclick=()=>showPh(+b.dataset.i));
+  const show=()=>{const f=sb.fb[k];if(!f)return;$("sbFb").innerHTML=`<div class="panel">${f.txt!==ta.value.trim()?`<div class="note">Feedback on your last version. Check again when you've fixed it.</div>`:""}
+      ${f.good?`<div class="good">${esc(f.good)}</div>`:""}${f.fix.map(x=>`<div class="fix"><div class="bad">${esc(x.you||"")}</div><div class="good">${esc(x.better||"")}</div><div class="note">${esc(x.why_th||"")}</div></div>`).join("")}${f.miss?`<div class="note"><b>Add:</b> ${esc(f.miss)}</div>`:""}${f.ok?`<b>Good enough. Go to the next one.</b>`:""}</div>`};show();
+  $("sbChk").onclick=()=>sbCheck(a,sb,ST[st-1],ta,show);
+  $("sbNext").onclick=()=>{sb.p[k]=ta.value;go(st+1)};wire()}
+/* typed text not saved yet when the app is closed or hidden: save it now */
+let sbTm=0;const sbFlush=()=>{if(sbTm){clearTimeout(sbTm);sbTm=0;save()}};addEventListener("pagehide",sbFlush);document.addEventListener("visibilitychange",sbFlush);
+async function sbCheck(a,sb,[k,nm,min,en],ta,show){const txt=ta.value.trim(),n=wc(txt),box=$("sbFb"),err=m=>box.innerHTML=`<div class="note" style="color:#ff8a8a">${esc(m)}</div>`;
+  if(n<8)return err("Write one full sentence first.");
+  const loc=sbLocal(k,txt,min),sample=getSampleSafe();if(!sample)return err([...loc,NOAI].join(" "));
+  const btn=$("sbChk"),t0=Date.now(),lab=()=>{btn.textContent=`Checking… ${Math.round((Date.now()-t0)/1000)} s`};btn.disabled=true;lab();const tick=setInterval(lab,1000);
+  const before=sbSteps(a).slice(0,sbSteps(a).findIndex(x=>x[0]===k)).map(x=>(sb.p[x[0]]||"").trim()).filter(Boolean).join("\n\n");
+  const prompt=`You are a patient IELTS writing teacher. A Thai learner at about band 5 is writing an IELTS Academic Writing Task ${a.t} answer ONE PARAGRAPH AT A TIME. Check only the ${nm} paragraph.
+
+Question: ${a.q2}${a.ch2?`\nChart data (JSON; x = labels, s = series): ${JSON.stringify(a.ch2)}`:""}
+What this paragraph should do: ${en} Length: about ${min} words (it has ${n}).${before?`\nParagraphs already written, for context only:\n"""${before}"""`:""}
+
+${nm} paragraph:
+"""${txt}"""
+
+Pick only the 3 most important problems, in this order: ${a.t===1?"(1) any statement that contradicts the chart data, (2)":"(1) the paragraph does not answer the question, (2)"} grammar that makes it hard to understand, (3) unnatural wording or spelling. Do not list small matters of style. If a statement is correct, do not call it wrong.
+Do not rewrite the whole paragraph. Reply with JSON only:
+{"good_th":"one short, specific thing done well, in Thai","fixes":[{"you":"exact text copied from the paragraph","better":"corrected text","why_th":"short simple reason in Thai"}],"missing_th":"one thing to add, in Thai, or empty string","ok":true if the paragraph does its job and has no serious error, else false}`;
+  try{const r=await sample.json(prompt,{modelTier:"default",timeout:45e3});if(!r||!Array.isArray(r.fixes))throw{code:"invalid_json"};
+    sb.fb[k]={txt,good:String(r.good_th||""),fix:r.fixes.slice(0,3),miss:[...loc,String(r.missing_th||"")].filter(Boolean).join(" "),ok:r.ok===true&&!loc.length};save();sfx(sb.fb[k].ok?"right":"pop");
+    if(btn.isConnected)show()}
+  catch(e){if(btn.isConnected)err([errMsg(e),...loc,"Your paragraph is saved."].join(" "))}
+  finally{clearInterval(tick);btn.disabled=false;btn.textContent="✨ Check this paragraph"}}
 function renderWr(){const a=WR[PR.i],s=wpS(a.id),B=$("prBody"),P=wrParse(a);$("prTitle").textContent=`Task ${a.t} · Article ${wNum(PR.i)}`;
   const top=document.createElement("div");top.className="wtop";
   top.innerHTML=`<div class="note">Task ${a.t} · ${esc(a.ty)} · ${esc(a.tp)}</div><div class="steps4 big">${["Read","Fill","Write","Check"].map((n,k)=>`<button class="${k+1<=PR.step?"on":""}${k+1===PR.step?" now":""}" data-s="${k+1}" ${k+1>wStep(PR.i)?"disabled":""}><i></i>${n}</button>`).join("")}</div>`;
@@ -2423,12 +2538,15 @@ function renderWr(){const a=WR[PR.i],s=wpS(a.id),B=$("prBody"),P=wrParse(a);$("p
       const first=!s.f;s.f={a:ans,sc};save();if(first)addXP(sc*2);sfx(sc===P.ph.length?"fanfare":sc>=P.ph.length/2?"right":"again");if(sc===P.ph.length)confetti(90);
       $("fRes").innerHTML=`<div class="panel"><b>${sc}/${P.ph.length} correct</b>${wrong.map(ph=>`<div class="note">• <b>${esc(ph.p)}</b> — ${esc(ph.th)}${ph.bad?` · not “${esc(ph.bad)}”`:""}</div>`).join("")}</div>`;
       $("fChk").textContent="Next: write your own →";$("fChk").onclick=()=>{PR.step=3;renderPrac()}};return}
-  if(PR.step===3){const min=a.t===1?150:250,lim=a.t===1?20:40;
-    box.innerHTML=`${task(a.q2,a.ch2)}<div class="note">Try to use phrases from the model (tap to see them):</div><div class="chips2">${P.ph.map((ph,i)=>`<button class="ph chip" data-i="${i}">${esc(ph.p)}</button>`).join("")}</div>
+  if(PR.step===3){const min=a.t===1?150:250,lim=a.t===1?20:40,full=S.wmode==="full";
+    const mode=`<div class="sbmode"><button class="${full?"":"on"}" data-m="step">Step by step</button><button class="${full?"on":""}" data-m="full">Full essay</button></div>`;
+    const wireMode=()=>box.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{S.wmode=b.dataset.m;save();sfx("pop");renderPrac()});
+    if(!full){box.innerHTML=mode;renderSB(a,s,box,task,showPh);wireMode();return}
+    box.innerHTML=`${mode}${task(a.q2,a.ch2)}<div class="note">Try to use phrases from the model (tap to see them):</div><div class="chips2">${P.ph.map((ph,i)=>`<button class="ph chip" data-i="${i}">${esc(ph.p)}</button>`).join("")}</div>
       <textarea id="wTxt" class="wtxt" placeholder="Write your answer here…" spellcheck="false">${esc(s.essay||"")}</textarea>
       <div class="rowb"><span class="note" id="wCnt"></span><span class="note" id="wTime"></span></div>
       <button class="primary" id="wChk">✨ Check with AI</button>${getSampleSafe()?"":`<button class="ghost" id="wSkip">Mark as done without AI</button><p class="note">${NOAI}</p>`}`;
-    box.querySelectorAll(".ph").forEach(b=>b.onclick=()=>showPh(+b.dataset.i));
+    wireMode();box.querySelectorAll(".ph").forEach(b=>b.onclick=()=>showPh(+b.dataset.i));
     const ta=$("wTxt"),upd=()=>{const n=wc(ta.value);$("wCnt").innerHTML=`<b style="color:${n>=min?"var(--confident)":"var(--learning)"}">${n}</b> words · min ${min}`;
       if(s.t0){const el=Math.floor((Date.now()-s.t0)/1e3),left=lim*60-el;$("wTime").textContent=left>=0?`⏱ ${fmtSecs(left)} left`:`⏱ ${fmtSecs(-left)} over time`}else $("wTime").textContent=`⏱ ${lim}:00 · starts when you type`};
     let tm;ta.oninput=()=>{if(!s.t0)s.t0=Date.now();s.essay=ta.value;clearTimeout(tm);tm=setTimeout(save,600);upd()};upd();prTimer=setInterval(()=>{if(!$("wTime"))return clearInterval(prTimer);upd()},1000);
@@ -2440,9 +2558,9 @@ function savePhrase(a,ph,quiet){const L=(S.extra.wphr=S.extra.wphr||[]);if(L.som
 function planAuto(k){const r=dayRec();r.rw=r.rw||{};if(!r.ck[k]){r.ck[k]=true;if(!r.rw[k]){r.rw[k]=1;petReward(2,1,"Task done")}}save();try{renderPlanBar();checkPlanDone()}catch(e){}}
 const half=v=>{v=Math.max(0,Math.min(9,+v||0));return Math.round(v*2)/2};
 function overall(r){const m=(r.tr+r.cc+r.lr+r.gra)/4,f=Math.floor(m),d=m-f;return d<.25?f:d<.75?f+.5:f+1}
-async function checkEssay(a){const s=wpS(a.id),txt=(s.essay||"").trim(),n=wc(txt),sample=getSampleSafe();
+async function checkEssay(a,given){const s=wpS(a.id),txt=(given??s.essay??"").trim(),n=wc(txt),sample=getSampleSafe();
   if(!sample){toast(NOAI);return}if(n<40){toast("Write a bit more first");return}
-  const btn=$("wChk");btn.disabled=true;$("wErr")?.remove();
+  const btn=$("wChk"),lab0=btn.textContent;btn.disabled=true;$("wErr")?.remove();
   const t0=Date.now(),lab=()=>{btn.textContent=`Marking… ${Math.round((Date.now()-t0)/1000)} s`};lab();const tick=setInterval(lab,1000);
   const P=wrParse(a),ch=a.ch2?`\nChart data (JSON): ${JSON.stringify(a.ch2)}`:"";
   const prompt=`You are a strict, experienced IELTS examiner. Mark this IELTS Academic Writing Task ${a.t} answer using the official public band descriptors (updated May 2023). Do not inflate scores: most learners at this stage score 5–6.5. If the answer is under ${a.t===1?150:250} words (it has ${n}), lower ${a.t===1?"Task Achievement":"Task Response"} as the descriptors require.${a.t===1?" A Task 1 answer with no clear overview cannot get above 5 for Task Achievement.":""}
@@ -2467,11 +2585,11 @@ Reply with JSON only:
 Give up to 8 wording items (focus on word choice that sounds translated from Thai) and up to 6 grammar items.`;
   try{const r=await sample.json(prompt,{modelTier:"default",timeout:6e4});if(!r||r.tr==null)throw{code:"invalid_json"};
     const res={tr:half(r.tr),cc:half(r.cc),lr:half(r.lr),gra:half(r.gra),sum:String(r.summary_th||""),str:(r.strengths_th||[]).slice(0,3).map(String),
-      wd:(r.wording||[]).slice(0,8),gr:(r.grammar||[]).slice(0,6),used:(r.used||[]).map(String),tips:(r.tips_th||[]).slice(0,3).map(String),imp:String(r.improved||""),n,at:Date.now()};
+      wd:(r.wording||[]).slice(0,8),gr:(r.grammar||[]).slice(0,6),used:(r.used||[]).map(String),tips:(r.tips_th||[]).slice(0,3).map(String),imp:String(r.improved||""),txt,n,at:Date.now()};
     res.ov=overall(res);const prev=s.res?.ov;s.hist=(s.hist||[]).concat(res.ov);s.res=res;s.prev=prev;save();
     addXP(30);petReward(3,0,"Essay checked");planAuto("write");if(a.t===1)planAuto("write1");PR.step=4;renderPrac();
     setTimeout(()=>{if(prev!=null&&res.ov>prev){sfx("fanfare");confetti(140);celebrate("📈",`Band ${prev} → ${res.ov}`,"Your rewrite scored higher!")}else{sfx("level");confetti(70)}},300)}
-  catch(e){btn.disabled=false;btn.textContent="✨ Check with AI";
+  catch(e){btn.disabled=false;btn.textContent=lab0;
     if(e?.code!=="cancelled"){const d=document.createElement("div");d.id="wErr";d.className="note";d.style.color="#ff8a8a";
       d.textContent=errMsg(e)+" Your essay is saved."+(e?.message?` (${e.status?e.status+": ":""}${String(e.message).slice(0,140)})`:"");btn.after(d)}}
   finally{clearInterval(tick)}}
@@ -2491,7 +2609,7 @@ function renderWrResult(a,box){const s=wpS(a.id),r=s.res;if(!r){PR.step=3;return
     if(r.imps[band]){el.innerHTML=r.imps[band].split(/\n+/).map(p=>`<p>${esc(p)}</p>`).join("");return}
     el.innerHTML=`<div class="thinking">Rewriting your essay at band ${band}…</div>`;
     try{const sample=getSampleSafe();if(!sample)throw{code:"nokey"};
-      const out=await sample.json(`Rewrite this IELTS Writing Task ${a.t} answer at a realistic band ${band} (official descriptors). Keep the writer's own ideas and structure, ${a.t===1?"160-200":"260-300"} words.${band==="9.0"?" Band 9: fully natural, precise, sophisticated, no errors.":""}\nTask: ${a.q2}\nAnswer:\n"""${s.essay||""}"""\nReply with JSON only: {"essay":"the rewritten answer, paragraphs separated by blank lines"}`,{modelTier:"default"});
+      const out=await sample.json(`Rewrite this IELTS Writing Task ${a.t} answer at a realistic band ${band} (official descriptors). Keep the writer's own ideas and structure, ${a.t===1?"160-200":"260-300"} words.${band==="9.0"?" Band 9: fully natural, precise, sophisticated, no errors.":""}\nTask: ${a.q2}\nAnswer:\n"""${s.res?.txt||s.essay||""}"""\nReply with JSON only: {"essay":"the rewritten answer, paragraphs separated by blank lines"}`,{modelTier:"default"});
       if(!out||!out.essay)throw{code:"invalid_json"};r.imps[band]=String(out.essay);save();if($("wImpT")&&(S.wimpb||"7.5")===band)$("wImpT").innerHTML=r.imps[band].split(/\n+/).map(p=>`<p>${esc(p)}</p>`).join("")}
     catch(e){el.innerHTML=`<p>${e?.code==="nokey"?NOAI:esc(errMsg(e))}</p>`}};
   box.querySelectorAll("#wImpB button").forEach(b=>b.onclick=()=>{S.wimpb=b.dataset.b;save();box.querySelectorAll("#wImpB button").forEach(x=>x.classList.toggle("on",x===b));sfx("pop");showImp(b.dataset.b)});
