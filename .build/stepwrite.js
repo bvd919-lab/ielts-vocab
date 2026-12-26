@@ -85,6 +85,12 @@ function renderSB(a,s,box,task,showPh){const sb=sbS(s),ST=sbSteps(a),N=ST.length
   $("sbNext").onclick=()=>{sb.p[k]=ta.value;go(st+1)};wire()}
 /* typed text not saved yet when the app is closed or hidden: save it now */
 let sbTm=0;const sbFlush=()=>{if(sbTm){clearTimeout(sbTm);sbTm=0;save()}};addEventListener("pagehide",sbFlush);document.addEventListener("visibilitychange",sbFlush);
+/* fast answer: the main model with short thinking; if it hasn't answered in 8 s, ask the light model too and take whichever is first */
+function aiFast(sample,prompt){return new Promise((res,rej)=>{const A=new AbortController(),B=new AbortController();let fin=false,open=1,second=false,err;
+  const ok=v=>{if(fin)return;if(!v||typeof v!=="object")return bad({code:"invalid_json"});fin=true;clearTimeout(t);res(v);A.abort();B.abort()};
+  const bad=e=>{if(fin)return;err=err||e;open--;if(!second&&!["bad_key","refused"].includes(e?.code))start2();if(!open){fin=true;clearTimeout(t);rej(err)}};
+  const start2=()=>{if(second||fin)return;second=true;open++;sample.json(prompt,{modelTier:"quick",timeout:3e4,signal:B.signal}).then(ok,bad)};
+  const t=setTimeout(start2,8e3);sample.json(prompt,{modelTier:"default",think:"low",timeout:3e4,signal:A.signal}).then(ok,bad)})}
 async function sbCheck(a,sb,[k,nm,min,en],ta,show){const txt=ta.value.trim(),n=wc(txt),box=$("sbFb"),err=m=>box.innerHTML=`<div class="note" style="color:#ff8a8a">${esc(m)}</div>`;
   if(n<8)return err("Write one full sentence first.");
   const loc=sbLocal(k,txt,min),sample=getSampleSafe();if(!sample)return err([...loc,NOAI].join(" "));
@@ -101,7 +107,7 @@ ${nm} paragraph:
 Pick only the 3 most important problems, in this order: ${a.t===1?"(1) any statement that contradicts the chart data, (2)":"(1) the paragraph does not answer the question, (2)"} grammar that makes it hard to understand, (3) unnatural wording or spelling. Do not list small matters of style. If a statement is correct, do not call it wrong.
 Do not rewrite the whole paragraph. Reply with JSON only:
 {"good_th":"one short, specific thing done well, in Thai","fixes":[{"you":"exact text copied from the paragraph","better":"corrected text","why_th":"short simple reason in Thai"}],"missing_th":"one thing to add, in Thai, or empty string","ok":true if the paragraph does its job and has no serious error, else false}`;
-  try{const r=await sample.json(prompt,{modelTier:"default",timeout:45e3});if(!r||!Array.isArray(r.fixes))throw{code:"invalid_json"};
+  try{const r=await aiFast(sample,prompt);if(!r||!Array.isArray(r.fixes))throw{code:"invalid_json"};
     sb.fb[k]={txt,good:String(r.good_th||""),fix:r.fixes.slice(0,3),miss:[...loc,String(r.missing_th||"")].filter(Boolean).join(" "),ok:r.ok===true&&!loc.length};save();sfx(sb.fb[k].ok?"right":"pop");
     if(btn.isConnected)show()}
   catch(e){if(btn.isConnected)err([errMsg(e),...loc,"Your paragraph is saved."].join(" "))}

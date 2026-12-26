@@ -2483,6 +2483,12 @@ function renderSB(a,s,box,task,showPh){const sb=sbS(s),ST=sbSteps(a),N=ST.length
   $("sbNext").onclick=()=>{sb.p[k]=ta.value;go(st+1)};wire()}
 /* typed text not saved yet when the app is closed or hidden: save it now */
 let sbTm=0;const sbFlush=()=>{if(sbTm){clearTimeout(sbTm);sbTm=0;save()}};addEventListener("pagehide",sbFlush);document.addEventListener("visibilitychange",sbFlush);
+/* fast answer: the main model with short thinking; if it hasn't answered in 8 s, ask the light model too and take whichever is first */
+function aiFast(sample,prompt){return new Promise((res,rej)=>{const A=new AbortController(),B=new AbortController();let fin=false,open=1,second=false,err;
+  const ok=v=>{if(fin)return;if(!v||typeof v!=="object")return bad({code:"invalid_json"});fin=true;clearTimeout(t);res(v);A.abort();B.abort()};
+  const bad=e=>{if(fin)return;err=err||e;open--;if(!second&&!["bad_key","refused"].includes(e?.code))start2();if(!open){fin=true;clearTimeout(t);rej(err)}};
+  const start2=()=>{if(second||fin)return;second=true;open++;sample.json(prompt,{modelTier:"quick",timeout:3e4,signal:B.signal}).then(ok,bad)};
+  const t=setTimeout(start2,8e3);sample.json(prompt,{modelTier:"default",think:"low",timeout:3e4,signal:A.signal}).then(ok,bad)})}
 async function sbCheck(a,sb,[k,nm,min,en],ta,show){const txt=ta.value.trim(),n=wc(txt),box=$("sbFb"),err=m=>box.innerHTML=`<div class="note" style="color:#ff8a8a">${esc(m)}</div>`;
   if(n<8)return err("Write one full sentence first.");
   const loc=sbLocal(k,txt,min),sample=getSampleSafe();if(!sample)return err([...loc,NOAI].join(" "));
@@ -2499,7 +2505,7 @@ ${nm} paragraph:
 Pick only the 3 most important problems, in this order: ${a.t===1?"(1) any statement that contradicts the chart data, (2)":"(1) the paragraph does not answer the question, (2)"} grammar that makes it hard to understand, (3) unnatural wording or spelling. Do not list small matters of style. If a statement is correct, do not call it wrong.
 Do not rewrite the whole paragraph. Reply with JSON only:
 {"good_th":"one short, specific thing done well, in Thai","fixes":[{"you":"exact text copied from the paragraph","better":"corrected text","why_th":"short simple reason in Thai"}],"missing_th":"one thing to add, in Thai, or empty string","ok":true if the paragraph does its job and has no serious error, else false}`;
-  try{const r=await sample.json(prompt,{modelTier:"default",timeout:45e3});if(!r||!Array.isArray(r.fixes))throw{code:"invalid_json"};
+  try{const r=await aiFast(sample,prompt);if(!r||!Array.isArray(r.fixes))throw{code:"invalid_json"};
     sb.fb[k]={txt,good:String(r.good_th||""),fix:r.fixes.slice(0,3),miss:[...loc,String(r.missing_th||"")].filter(Boolean).join(" "),ok:r.ok===true&&!loc.length};save();sfx(sb.fb[k].ok?"right":"pop");
     if(btn.isConnected)show()}
   catch(e){if(btn.isConnected)err([errMsg(e),...loc,"Your paragraph is saved."].join(" "))}
@@ -2583,7 +2589,7 @@ Reply with JSON only:
 "tips_th":["up to 3 concrete Thai tips to reach band 7+ on this task type"],
 "improved":"the writer's answer rewritten at band 7.5, keeping their ideas and structure, ${a.t===1?"160-190":"260-290"} words"}
 Give up to 8 wording items (focus on word choice that sounds translated from Thai) and up to 6 grammar items.`;
-  try{const r=await sample.json(prompt,{modelTier:"default",timeout:6e4});if(!r||r.tr==null)throw{code:"invalid_json"};
+  try{const r=await sample.json(prompt,{modelTier:"default",think:"low",timeout:6e4});if(!r||r.tr==null)throw{code:"invalid_json"};
     const res={tr:half(r.tr),cc:half(r.cc),lr:half(r.lr),gra:half(r.gra),sum:String(r.summary_th||""),str:(r.strengths_th||[]).slice(0,3).map(String),
       wd:(r.wording||[]).slice(0,8),gr:(r.grammar||[]).slice(0,6),used:(r.used||[]).map(String),tips:(r.tips_th||[]).slice(0,3).map(String),imp:String(r.improved||""),txt,n,at:Date.now()};
     res.ov=overall(res);const prev=s.res?.ov;s.hist=(s.hist||[]).concat(res.ov);s.res=res;s.prev=prev;save();
@@ -3540,10 +3546,13 @@ async function aiCall1(prompt,opts,json){
   const stream=!!opts.onText&&!json;let text="",res;
   try{
     if(prov==="gemini"){
-      const body=JSON.stringify({contents:[{role:"user",parts:[{text:prompt},...imgs.map(i=>({inline_data:{mime_type:i.mime,data:i.data}}))]}],generationConfig:json?{responseMimeType:"application/json"}:{}});
+      const think=opts.think&&/^gemini-([3-9]|\d\d)/.test(model)?{thinkingConfig:{thinkingLevel:opts.think}}:{};
+      let body=JSON.stringify({contents:[{role:"user",parts:[{text:prompt},...imgs.map(i=>({inline_data:{mime_type:i.mime,data:i.data}}))]}],generationConfig:{...(json?{responseMimeType:"application/json"}:{}),...think}});
       const call=m=>fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:${stream?"streamGenerateContent?alt=sse":"generateContent"}`,{method:"POST",signal:opts.signal,headers:{"content-type":"application/json","x-goog-api-key":key},body});
       res=await call(model);
       if(res.status===404){const m=await pickGeminiModel(key,tier);if(m&&m!==model){model=m;S.gm={...(S.gm||{}),[tier]:m};save();res=await call(m)}}
+      /* a model that doesn't know the thinking setting: ask again without it */
+      if(res.status===400&&think.thinkingConfig){const o=JSON.parse(body);delete o.generationConfig.thinkingConfig;body=JSON.stringify(o);res=await call(model)}
       if(!res.ok)throw await aiError(res);
       const partText=d=>(d?.candidates?.[0]?.content?.parts||[]).map(p=>p.thought?"":(p.text||"")).join("");
       if(stream)await readSSE(res,d=>{const delta=partText(d);if(delta){text+=delta;opts.onText({text,delta})}});
