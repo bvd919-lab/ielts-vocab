@@ -2442,7 +2442,8 @@ const half=v=>{v=Math.max(0,Math.min(9,+v||0));return Math.round(v*2)/2};
 function overall(r){const m=(r.tr+r.cc+r.lr+r.gra)/4,f=Math.floor(m),d=m-f;return d<.25?f:d<.75?f+.5:f+1}
 async function checkEssay(a){const s=wpS(a.id),txt=(s.essay||"").trim(),n=wc(txt),sample=getSampleSafe();
   if(!sample){toast(NOAI);return}if(n<40){toast("Write a bit more first");return}
-  const btn=$("wChk");btn.disabled=true;btn.textContent="Marking… up to a minute";
+  const btn=$("wChk");btn.disabled=true;$("wErr")?.remove();
+  const t0=Date.now(),lab=()=>{btn.textContent=`Marking… ${Math.round((Date.now()-t0)/1000)} s`};lab();const tick=setInterval(lab,1000);
   const P=wrParse(a),ch=a.ch2?`\nChart data (JSON): ${JSON.stringify(a.ch2)}`:"";
   const prompt=`You are a strict, experienced IELTS examiner. Mark this IELTS Academic Writing Task ${a.t} answer using the official public band descriptors (updated May 2023). Do not inflate scores: most learners at this stage score 5–6.5. If the answer is under ${a.t===1?150:250} words (it has ${n}), lower ${a.t===1?"Task Achievement":"Task Response"} as the descriptors require.${a.t===1?" A Task 1 answer with no clear overview cannot get above 5 for Task Achievement.":""}
 The writer is a Thai learner aiming for band 7.5.
@@ -2464,13 +2465,16 @@ Reply with JSON only:
 "tips_th":["up to 3 concrete Thai tips to reach band 7+ on this task type"],
 "improved":"the writer's answer rewritten at band 7.5, keeping their ideas and structure, ${a.t===1?"160-190":"260-290"} words"}
 Give up to 8 wording items (focus on word choice that sounds translated from Thai) and up to 6 grammar items.`;
-  try{const r=await sample.json(prompt,{modelTier:"default"});if(!r||r.tr==null)throw{code:"invalid_json"};
+  try{const r=await sample.json(prompt,{modelTier:"default",timeout:6e4});if(!r||r.tr==null)throw{code:"invalid_json"};
     const res={tr:half(r.tr),cc:half(r.cc),lr:half(r.lr),gra:half(r.gra),sum:String(r.summary_th||""),str:(r.strengths_th||[]).slice(0,3).map(String),
       wd:(r.wording||[]).slice(0,8),gr:(r.grammar||[]).slice(0,6),used:(r.used||[]).map(String),tips:(r.tips_th||[]).slice(0,3).map(String),imp:String(r.improved||""),n,at:Date.now()};
     res.ov=overall(res);const prev=s.res?.ov;s.hist=(s.hist||[]).concat(res.ov);s.res=res;s.prev=prev;save();
     addXP(30);petReward(3,0,"Essay checked");planAuto("write");if(a.t===1)planAuto("write1");PR.step=4;renderPrac();
     setTimeout(()=>{if(prev!=null&&res.ov>prev){sfx("fanfare");confetti(140);celebrate("📈",`Band ${prev} → ${res.ov}`,"Your rewrite scored higher!")}else{sfx("level");confetti(70)}},300)}
-  catch(e){btn.disabled=false;btn.textContent="✨ Check with AI";if(e?.code!=="cancelled")toast(errMsg(e))}}
+  catch(e){btn.disabled=false;btn.textContent="✨ Check with AI";
+    if(e?.code!=="cancelled"){const d=document.createElement("div");d.id="wErr";d.className="note";d.style.color="#ff8a8a";
+      d.textContent=errMsg(e)+" Your essay is saved."+(e?.message?` (${e.status?e.status+": ":""}${String(e.message).slice(0,140)})`:"");btn.after(d)}}
+  finally{clearInterval(tick)}}
 function renderWrResult(a,box){const s=wpS(a.id),r=s.res;if(!r){PR.step=3;return renderWr()}
   const crit=[[a.t===1?"Task achievement":"Task response",r.tr],["Coherence & cohesion",r.cc],["Vocabulary",r.lr],["Grammar",r.gra]];
   box.innerHTML=`<div class="wres"><span class="pb-ring big" style="--p:${r.ov/9*100}"><b>${r.ov}</b></span><div><b class="dsp">Estimated band ${r.ov}</b><div class="note">${s.prev!=null?`Last time ${s.prev} · `:""}${r.n} words · AI estimate, not an official score</div></div></div>
@@ -3397,10 +3401,17 @@ async function pickGeminiModel(key,tier){const r=await fetch("https://generative
   const c=ms.map(n=>[n,(n.match(want)||[])[1]]).filter(x=>x[1]).sort((a,b)=>parseFloat(b[1])-parseFloat(a[1]));return c[0]?.[0]||null}
 /* Gemini often answers 503 "model overloaded" or drops the connection for a moment; try again by itself
    (up to 3 more times, waiting a little longer each time) before showing an error */
-async function aiCall(prompt,opts,json){const wait=ms=>new Promise(r=>setTimeout(r,ms));let last;
-  for(let k=0;k<4;k++){try{return await aiCall1(prompt,k>=2?{...opts,modelTier:"quick"}:opts,json)}
-    catch(e){last=e;const retry=e&&(e.code==="upstream_error"||e.code==="network"||e.code==="empty_completion"||e.code==="invalid_json"||(e.code==="rate_limited"&&k<1));
-      if(!retry||opts.signal?.aborted)throw e;await wait(700*2**k)}}
+async function aiCall(prompt,opts,json){const wait=ms=>new Promise(r=>setTimeout(r,ms));let last,slow=0;
+  for(let k=0;k<4;k++){
+    /* every try has a time limit, so a request that never answers can't leave the screen stuck */
+    const ac=new AbortController(),stop=()=>ac.abort();let late=false;const tm=setTimeout(()=>{late=true;ac.abort()},opts.timeout||45e3);
+    opts.signal?.addEventListener("abort",stop);if(opts.signal?.aborted)ac.abort();
+    try{return await aiCall1(prompt,{...opts,signal:ac.signal,...(k>=2||slow?{modelTier:"quick"}:{})},json)}
+    catch(e){last=late?{code:"timeout"}:e;if(late)slow++;
+      const c=last?.code,retry=c==="upstream_error"||c==="network"||c==="empty_completion"||c==="invalid_json"||(c==="rate_limited"&&k<1)||(c==="timeout"&&slow<2);
+      if(!retry||opts.signal?.aborted)throw last}
+    finally{clearTimeout(tm);opts.signal?.removeEventListener("abort",stop)}
+    await wait(700*2**k)}
   throw last}
 async function aiCall1(prompt,opts,json){
   const prov=S.aiProv==="claude"?"claude":"gemini",key=(S.aiKey||"").trim();
@@ -3441,7 +3452,7 @@ function getSample(){if(!(S.aiKey||"").trim())return null;
   f.json=(prompt,opts={})=>aiCall(prompt,opts,true);
   return f}
 
-const ERR={bad_key:"API key not accepted — check it in Profile",network:"No internet connection. Try again.",quota:"API quota used up. Wait a while and try again.",not_granted:"This page hasn't been allowed to use Claude",sampling_disabled:"Claude isn't available for this account here",rate_limited:"Too many requests. Wait a moment and try again.",session_expired:"Please sign in to Claude again",invalid_json:"The AI reply was incomplete. Try again.",refused:"Can't do that one. Try rephrasing."};
+const ERR={timeout:"The AI took too long to answer. Try again in a minute.",bad_key:"API key not accepted — check it in Profile",network:"No internet connection. Try again.",quota:"API quota used up. Wait a while and try again.",not_granted:"This page hasn't been allowed to use Claude",sampling_disabled:"Claude isn't available for this account here",rate_limited:"Too many requests. Wait a moment and try again.",session_expired:"Please sign in to Claude again",invalid_json:"The AI reply was incomplete. Try again.",refused:"Can't do that one. Try rephrasing."};
 const errMsg=e=>ERR[e?.code]||(e?.status>=500?"The AI server is busy right now. Try again in a minute.":"Connection failed. Try again.");
 const NOAI="No API key yet — go to Profile > AI settings";
 function md(t){const lines=esc(t).split("\n");let h="",inUl=false;
