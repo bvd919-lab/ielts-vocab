@@ -565,7 +565,7 @@ button:active:not(:disabled):not(.choice){transform:scale(.95)}
   .pcm .picker select{position:absolute;inset:0;opacity:0;cursor:pointer;height:100%}.pcm .picker select option{background:var(--surface);color:var(--fg)}.pcm .picker:focus-within{outline:2px solid var(--new);outline-offset:2px}
   .pcm #v-review{gap:12px;min-height:0;grid-column:1}.pcm #v-review>*{max-width:none;margin:0}
   .pcm #planBar{display:none}
-  .pcm .stage{min-height:0}.pcm .stage.compact{height:200px}.pcm .stage::before,.pcm .stage::after{content:none!important}
+  .pcm .stage{min-height:0}.pcm .stage.compact{height:236px}.pcm .stage::before,.pcm .stage::after{content:none!important}
   .pcm .card,.pcm .face,.pcm .swipe::after{border-radius:20px}
   .pcm .front{background:var(--card);padding:20px 32px 24px}.pcm .front::before{content:none}
   .pcm .ib{width:44px;height:44px;border-radius:10px}.pcm .front .ib{background:rgba(255,255,255,.12);opacity:1}
@@ -577,6 +577,7 @@ button:active:not(:disabled):not(.choice){transform:scale(.95)}
   .pcm .qbox{border:0;background:none;padding:0;gap:12px}.pcm .qhead{justify-content:flex-start}.pcm .qbox p{text-align:left;font-size:16px}
   .pcm .choices{gap:10px;counter-reset:k}
   .pcm .choice,.pcm .choices.lc .choice{counter-increment:k;display:grid;grid-template-columns:28px minmax(0,1fr);column-gap:14px;align-items:center;min-height:56px;padding:8px 14px;border:1px solid rgba(255,255,255,.28);border-radius:12px;background:rgba(255,255,255,.1);text-align:left;text-transform:none;letter-spacing:0;font:500 17px var(--body)}
+  .pcm .card:focus{outline:2px solid var(--new);outline-offset:3px}.pcm #ans:focus,.pcm #spIn:focus{outline:2px solid var(--new);outline-offset:1px}
   .pcm .choice:hover{background:rgba(255,255,255,.18)}
   .pcm .choice::before{content:counter(k);grid-row:1/span 2;width:28px;height:28px;display:grid;place-items:center;border-radius:6px;background:rgba(0,0,0,.35);color:#fff;font:600 14px var(--display)}
   .pcm .choice:not(:has(.om))::before{grid-row:1}
@@ -3314,7 +3315,7 @@ function show(c,type){cur=c;try{if(isPC())pcCard(c)}catch(e){}ctype=type||pickTy
   if(w){$("result").hidden=true;$("result").innerHTML="";$("checkBtn").disabled=false;$("ans").value="";
     $("taskQ").innerHTML=ctype==="write"?`Write an English sentence using <b>${esc(c.w)}</b>`:`What does <b>${esc(c.w)}</b> mean? Explain in your own words (Thai or English).`;
     $("ans").placeholder=ctype==="write"?"Write your sentence here":"e.g. It means… You use it when…";
-    $("hint").textContent=isPC()?"Type your answer and check it. Right Ctrl plays the word":"Answer, tap Check, then swipe for the next word"}}
+    $("hint").textContent="Answer, tap Check, then swipe for the next word";try{pcKeyHint()}catch(e){}}}
 /* quiz types: syn = closest word, def = word from meaning, img = word from picture, spell = type what you hear */
 const QT={cloze:"Which completes the sentence?",syn:"What's the closest word?",def:"Which word matches this meaning?",img:"Which word is this picture?",spell:"Listen and type the word"};
 let qtype="syn",answer="";
@@ -4357,6 +4358,14 @@ async function syOpen(mode,code){syStop();SY.ui=1;const box=document.createEleme
     const loop=async t=>{if(over||!cam)return;if(t-last>180&&v.videoWidth){last=t;let s="";try{if(det)s=(await det.detect(v))[0]?.rawValue||"";else{const k=Math.min(1,640/v.videoWidth);cv.width=v.videoWidth*k;cv.height=v.videoHeight*k;cx.drawImage(v,0,0,cv.width,cv.height);s=jsQR(cx.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height)?.data||""}}catch(e){}
         const m=s.match(/#pair=([A-Z0-9]{8})$/);if(m&&cam){cam.getTracks().forEach(t=>t.stop());cam=null;v.hidden=true;sfx("pop");$("syIn").value=m[1];return join(m[1])}}raf=requestAnimationFrame(loop)};raf=requestAnimationFrame(loop)}
   catch(e){msg("No camera here. Type the code instead.")}}
+/* Tab switches between the answer box and the card, so Space types in one and flips in the other. Esc also leaves the box; Enter checks */
+const pcBox=()=>!$("task").hidden?$("ans"):!$("spell").hidden&&!$("spIn").disabled&&!$("card").classList.contains("flipped")?$("spIn"):null;
+function pcKeyHint(){if(!isPC()||!cur||answered||!pcBox())return;$("hint").textContent=document.activeElement===pcBox()?"Typing: Enter checks, Tab goes to the card, Right Ctrl plays the word":"Card: Tab goes to the answer box, Space flips, Right Ctrl plays the word, ← Again, → Got it"}
+document.addEventListener("keydown",e=>{if(!isPC()||e.isComposing||e.ctrlKey||e.metaKey||e.altKey||$("v-review").hidden||!$("sheet").hidden||!cur||$("stage").hidden)return;const b=pcBox(),a=document.activeElement;if(!b)return;
+  if(e.key==="Tab"&&!e.shiftKey&&(a===b||a===$("card")||a===document.body)){e.preventDefault();(a===b?$("card"):b).focus({preventScroll:true})}
+  else if(e.key==="Escape"&&a===b){e.preventDefault();$("card").focus({preventScroll:true})}
+  else if(e.key==="Enter"&&!e.shiftKey&&a===$("ans")){e.preventDefault();if($("checkBtn").disabled)return;check();if($("ans").value.trim())$("card").focus({preventScroll:true})}},true);
+for(const k of["focusin","focusout"])document.addEventListener(k,()=>setTimeout(pcKeyHint,0));
 /* right Ctrl plays the word (also while typing an answer); not when it is part of a shortcut such as Ctrl+C */
 {let solo=false;document.addEventListener("keydown",e=>{solo=e.code==="ControlRight"&&(e.repeat?solo:true)},true);addEventListener("blur",()=>solo=false);document.addEventListener("pointerdown",()=>solo=false,true);
   document.addEventListener("keyup",e=>{if(e.code!=="ControlRight"||!solo)return;solo=false;if(!isPC()||!$("sheet").hidden)return;

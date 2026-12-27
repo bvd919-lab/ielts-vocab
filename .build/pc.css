@@ -35,7 +35,7 @@
   .pcm .picker select{position:absolute;inset:0;opacity:0;cursor:pointer;height:100%}.pcm .picker select option{background:var(--surface);color:var(--fg)}.pcm .picker:focus-within{outline:2px solid var(--new);outline-offset:2px}
   .pcm #v-review{gap:12px;min-height:0;grid-column:1}.pcm #v-review>*{max-width:none;margin:0}
   .pcm #planBar{display:none}
-  .pcm .stage{min-height:0}.pcm .stage.compact{height:200px}.pcm .stage::before,.pcm .stage::after{content:none!important}
+  .pcm .stage{min-height:0}.pcm .stage.compact{height:236px}.pcm .stage::before,.pcm .stage::after{content:none!important}
   .pcm .card,.pcm .face,.pcm .swipe::after{border-radius:20px}
   .pcm .front{background:var(--card);padding:20px 32px 24px}.pcm .front::before{content:none}
   .pcm .ib{width:44px;height:44px;border-radius:10px}.pcm .front .ib{background:rgba(255,255,255,.12);opacity:1}
