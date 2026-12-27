@@ -3378,16 +3378,24 @@ let HAS_TTS=false;try{HAS_TTS=!!window.speechSynthesis&&typeof window.SpeechSynt
 function noTTS(t){t=String(t||"").trim();if(!t)return;const single=!/\s/.test(t)||t.split(/\s+/).length<=3;
   const url=single?`https://dictionary.cambridge.org/dictionary/english/${encodeURIComponent(t.toLowerCase().replace(/\s+/g,"-"))}`:`https://translate.google.com/?sl=en&tl=th&text=${encodeURIComponent(t)}&op=translate`;
   const w=document.createElement("div");w.style.cssText="display:flex;flex-direction:column;gap:12px";
-  w.innerHTML=`<p style="margin:0">This app has no built-in text-to-speech on this phone, so sound can't play here.</p>
+  w.innerHTML=`<p style="margin:0">This browser has no text-to-speech voice, so sound can't play here.</p>
     <a class="primary" style="text-align:center;text-decoration:none" href="${url}" target="_blank" rel="noopener">${single?"Listen in Cambridge Dictionary":"Listen in Google Translate"}</a>
     <p class="note" style="margin:0">Open this app in Chrome to get sound on every button, including the listening quiz.</p>`;
   openSheet("🔊 "+(single?t:"Sentence"),w)}
-function speak(t,lang,quiet){if(!HAS_TTS){if(!quiet)noTTS(t);return}t=String(t||"").replace(/\s*…\s*/g," ");
-  try{speechSynthesis.cancel();lang=lang||(S.accent==="uk"?"en-GB":"en-US");
-  const u=new SpeechSynthesisUtterance(t);u.lang=lang;u.rate=lang.startsWith("th")?1:.88;
-  const v=speechSynthesis.getVoices().find(v=>v.lang.replace("_","-").toLowerCase().startsWith(lang.toLowerCase()));if(v)u.voice=v;
-  u.onerror=e=>{if(e.error!=="interrupted"&&e.error!=="canceled"){HAS_TTS=false;if(!quiet)noTTS(t)}};
-  speechSynthesis.speak(u)}catch(e){HAS_TTS=false;if(!quiet)noTTS(t)}}
+/* One failed try must not switch sound off: retry (with a voice stored on the device if there is one), and only give up when nothing has ever worked */
+let ttsOk=false,ttsBad=0;
+function speak(t,lang,quiet,again){if(!HAS_TTS){if(!quiet)noTTS(t);return}t=String(t||"").replace(/\s*…\s*/g," ");
+  const fail=code=>{if(code==="interrupted"||code==="canceled")return;
+    if(code==="not-allowed"){if(!quiet)toast("Click the page once, then play the sound again");return}
+    if(!again)return setTimeout(()=>speak(t,lang,quiet,1),250);
+    if(!ttsOk&&++ttsBad>=2&&!speechSynthesis.getVoices().length){HAS_TTS=false;if(!quiet)noTTS(t);return}
+    if(!quiet)toast("Sound didn't play. Try again")};
+  try{speechSynthesis.cancel();speechSynthesis.resume();const la=lang||(S.accent==="uk"?"en-GB":"en-US"),two=la.slice(0,2);
+  const u=new SpeechSynthesisUtterance(t);u.lang=la;u.rate=la.startsWith("th")?1:.88;
+  const vs=speechSynthesis.getVoices(),is=(v,x)=>v.lang.replace("_","-").toLowerCase().startsWith(x.toLowerCase());
+  const v=again?vs.find(v=>v.localService&&is(v,la))||vs.find(v=>v.localService&&is(v,two)):vs.find(v=>is(v,la));if(v)u.voice=v;
+  u.onstart=()=>{ttsOk=true;ttsBad=0};u.onerror=e=>fail(e.error);
+  speechSynthesis.speak(u)}catch(e){fail("synthesis-failed")}}
 try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>{}}catch(e){}
 
 /* swipe: right = know it (comes back later), left = again soon.
