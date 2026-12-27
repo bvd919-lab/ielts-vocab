@@ -3383,9 +3383,9 @@ function noTTS(t){t=String(t||"").trim();if(!t)return;const single=!/\s/.test(t)
     <p class="note" style="margin:0">Open this app in Chrome to get sound on every button, including the listening quiz.</p>`;
   openSheet("🔊 "+(single?t:"Sentence"),w)}
 /* One failed try must not switch sound off: retry (with a voice stored on the device if there is one), and only give up when nothing has ever worked */
-let ttsOk=false,ttsBad=0;
+let ttsOk=false,ttsBad=0,ttsLocal=false,ttsT=0;
 function speak(t,lang,quiet,again){if(!HAS_TTS){if(!quiet)noTTS(t);return}t=String(t||"").replace(/\s*…\s*/g," ");
-  const fail=code=>{if(code==="interrupted"||code==="canceled")return;
+  const fail=code=>{if(code==="interrupted"||code==="canceled")return;clearTimeout(ttsT);
     if(code==="not-allowed"){if(!quiet)toast("Click the page once, then play the sound again");return}
     if(!again)return setTimeout(()=>speak(t,lang,quiet,1),250);
     if(!ttsOk&&++ttsBad>=2&&!speechSynthesis.getVoices().length){HAS_TTS=false;if(!quiet)noTTS(t);return}
@@ -3393,9 +3393,9 @@ function speak(t,lang,quiet,again){if(!HAS_TTS){if(!quiet)noTTS(t);return}t=Stri
   try{speechSynthesis.cancel();speechSynthesis.resume();const la=lang||(S.accent==="uk"?"en-GB":"en-US"),two=la.slice(0,2);
   const u=new SpeechSynthesisUtterance(t);u.lang=la;u.rate=la.startsWith("th")?1:.88;
   const vs=speechSynthesis.getVoices(),is=(v,x)=>v.lang.replace("_","-").toLowerCase().startsWith(x.toLowerCase());
-  const v=again?vs.find(v=>v.localService&&is(v,la))||vs.find(v=>v.localService&&is(v,two)):vs.find(v=>is(v,la));if(v)u.voice=v;
-  u.onstart=()=>{ttsOk=true;ttsBad=0};u.onerror=e=>fail(e.error);
-  speechSynthesis.speak(u)}catch(e){fail("synthesis-failed")}}
+  const v=again||ttsLocal?vs.find(v=>v.localService&&is(v,la))||vs.find(v=>v.localService&&is(v,two))||vs.find(v=>is(v,la)):vs.find(v=>is(v,la));if(v)u.voice=v;
+  clearTimeout(ttsT);u.onstart=()=>{clearTimeout(ttsT);ttsOk=true;ttsBad=0;if(again)ttsLocal=true};u.onerror=e=>fail(e.error);
+  speechSynthesis.speak(u);if(vs.length)ttsT=setTimeout(()=>{u.onerror=null;fail("silent")},3000)}catch(e){fail("synthesis-failed")}}
 try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>{}}catch(e){}
 
 /* swipe: right = know it (comes back later), left = again soon.
