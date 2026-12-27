@@ -71,36 +71,41 @@ const pairInfo=()=>{try{return JSON.parse(localStorage.getItem(PAIR_KEY))}catch(
 const syRand=n=>{const A="ABCDEFGHJKMNPQRSTUVWXYZ23456789",b=crypto.getRandomValues(new Uint8Array(n));return[...b].map(x=>A[x%A.length]).join("")};
 const loadJs=(()=>{const m={};return src=>m[src]||(m[src]=new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=()=>{delete m[src];no({code:"load"})};document.head.append(s)}))})();
 /* don't swap the data under someone who is writing, playing the city or typing */
-const syBusy=()=>!$("v-prac").hidden||!$("v-city").hidden||(!$("sheet").hidden&&!SY.ui)||["TEXTAREA","INPUT"].includes(document.activeElement?.tagName);
+const syBusy=()=>!$("v-prac").hidden||!$("v-city").hidden||(!$("sheet").hidden&&!SY.ui)||(["TEXTAREA","INPUT"].includes(document.activeElement?.tagName)&&!document.activeElement.closest("#v-review"));
 const newPeer=id=>new Peer(id,window.PEER_OPTS||{debug:0});
 function syStop(){clearInterval(SY.timer);clearTimeout(SY.again);SY.conns.clear();const p=SY.peer;SY.peer=null;SY.role=null;try{p?.destroy()}catch(e){}}
 const syWords=o=>Object.keys(o.st||{}).length;
 /* host side: gets the other device's data, merges, sends the result back */
-function syServe(c,pair,done){c.on("data",raw=>{let m;try{m=JSON.parse(raw)}catch(e){return}
+function syServe(c,pair,done){c.on("data",raw=>{let m;try{m=JSON.parse(raw)}catch(e){return}if(syBeat(c,m))return;
     if(m.t!=="state"||!m.s||typeof m.s.st!=="object")return;if(!pair&&syBusy())return c.send(JSON.stringify({t:"busy"}));
     try{const mine=syOut(),n0=syWords(mine),n1=syWords(m.s),o=syMerge(mine,{...DEFAULTS(),...m.s});o.sy=syBase(o,syRand(10));const sum={words:syWords(o),a:n0,b:n1};
       const sec=pair||undefined;c.send(JSON.stringify({t:"merged",s:o,sum,sec}));syApplyBase(o);done?.(sum)}catch(e){console.error(e);c.send(JSON.stringify({t:"fail"}))}})}
-function syApplyBase(o){const sy=o.sy;syApply(o);S.sy=sy;save()}
+function syApplyBase(o){const sy=o.sy,n=S.total;syApply(o);S.sy=sy;save();if(!SY.ui&&S.total>n)toast(`Synced ${S.total-n} cards from your other device`)}
 const sySend=c=>{const s=syOut();SY.sent=s;c.send(JSON.stringify({t:"state",s}))};
 /* the answer can arrive after another card was rated, or while an essay is open: join it with what changed since sending, and wait if busy */
 function syTake(o,force){if(!force&&syBusy()){SY.pend=o;clearTimeout(SY.pt);SY.pt=setTimeout(()=>{if(SY.pend===o)syTake(o)},3000);return}
   SY.pend=null;const now=syOut();if(SY.sent&&syHash({...now,sy:0})!==syHash({...SY.sent,sy:0})){const z=syBase(SY.sent,"mid"),sy=o.sy,r=syMerge({...now,sy:z},{...o,sy:z});r.sy=sy;syApplyBase(r);SY.mark=""}else syApplyBase(o);syPaint()}
 /* already paired: whichever device opens first waits, the other one connects to it */
+/* heartbeat: a phone that slept leaves a dead connection that still looks open, so check it and reconnect */
+function syBeat(c,m){c.seen=Date.now();if(m.t==="ping"){c.send('{"t":"pong"}');return true}if(m.t==="pong"){c.beats=1;return true}return false}
+setInterval(()=>{if(document.hidden)return;SY.conns.forEach(c=>{if(!c.open)return;if(c.beats&&Date.now()-c.seen>16e3){try{c.close()}catch(e){}SY.conns.delete(c);return}try{c.send('{"t":"ping"}')}catch(e){}});syPaint()},5e3);
 async function syAuto(){const p=pairInfo();if(!p||SY.peer||SY.ui||!navigator.onLine||document.hidden)return;try{await loadJs("./peerjs.min.js")}catch(e){return}if(SY.peer||SY.ui)return;
-  const retry=ms=>{clearTimeout(SY.again);SY.again=setTimeout(()=>{syStop();syAuto()},ms)},tick=f=>{clearInterval(SY.timer);SY.timer=setInterval(()=>{if(!document.hidden&&!syBusy()&&syMark()!==SY.mark)f()},3e4)};
-  const id="pictvocab-"+p.s,h=SY.peer=newPeer(id);SY.role="wait";
-  h.on("connection",c=>{SY.role="host";SY.conns.add(c);syServe(c,null,()=>syPaint());c.on("close",()=>{SY.conns.delete(c);syPaint()});c.on("open",syPaint)});
-  h.on("open",()=>{if(SY.peer===h)tick(()=>SY.conns.forEach(c=>c.open&&c.send(JSON.stringify({t:"poke"}))))});h.on("disconnected",()=>{if(SY.peer===h&&!SY.conns.size)retry(15e3)});
-  h.on("error",e=>{if(SY.peer!==h)return;if(e.type!=="unavailable-id")return SY.conns.size?0:retry(6e4);
+  const retry=ms=>{clearTimeout(SY.again);SY.again=setTimeout(()=>{syStop();syAuto()},ms)},tick=f=>{clearInterval(SY.timer);SY.timer=setInterval(()=>{if(!document.hidden&&!syBusy()&&syMark()!==SY.mark)f()},5e3)};
+  const id="pictvocab-"+p.s,h=SY.peer=newPeer(id);SY.role="wait";SY.note="";
+  h.on("connection",c=>{SY.role="host";SY.conns.add(c);SY.note="";syServe(c,null,()=>syPaint());c.on("close",()=>{SY.conns.delete(c);syPaint()});c.on("open",syPaint)});
+  h.on("open",()=>{if(SY.peer===h)tick(()=>SY.conns.forEach(c=>c.open&&c.send(JSON.stringify({t:"poke"}))))});h.on("disconnected",()=>{if(SY.peer===h&&!SY.conns.size)retry(5e3)});
+  h.on("error",e=>{if(SY.peer!==h)return;if(e.type!=="unavailable-id"){if(!SY.conns.size){SY.note="Can't reach the sync service. Trying again";syPaint();retry(2e4)}return}
     try{h.destroy()}catch(x){}const g=SY.peer=newPeer();SY.role="join";
-    g.on("open",()=>{const c=g.connect(id,{reliable:true});c.on("open",()=>{SY.conns.add(c);syPaint();if(!syBusy()&&!SY.pend)sySend(c);tick(()=>SY.pend||sySend(c))});
-      c.on("data",raw=>{let m;try{m=JSON.parse(raw)}catch(x){return}if(m.t==="poke"){if(!syBusy()&&!SY.pend)sySend(c)}else if(m.t==="merged"&&m.s?.st)syTake(m.s)});
-      c.on("close",()=>{if(SY.peer===g){syStop();retry(4e3);syPaint()}})});
-    g.on("error",()=>{if(SY.peer===g){syStop();retry(8e3)}})})}
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&pairInfo()&&!SY.ui&&(!SY.peer||SY.peer.disconnected&&!SY.conns.size)){syStop();syAuto()}});addEventListener("online",()=>syAuto());
+    g.on("open",()=>{const c=g.connect(id,{reliable:true}),lost=setTimeout(()=>{if(SY.peer===g&&!c.open){SY.note="Found the other device, but this network blocks the connection. Put both on the same home Wi-Fi or a phone hotspot";syStop();syPaint();retry(8e3)}},14e3);
+      c.on("open",()=>{clearTimeout(lost);SY.note="";c.seen=Date.now();SY.conns.add(c);syPaint();if(!syBusy())sySend(c);tick(()=>SY.pend||sySend(c))});
+      c.on("data",raw=>{let m;try{m=JSON.parse(raw)}catch(x){return}if(syBeat(c,m))return;if(m.t==="poke"){if(!syBusy()&&!SY.pend)sySend(c)}else if(m.t==="busy"){clearTimeout(SY.bt);SY.bt=setTimeout(()=>{if(c.open&&!syBusy()&&!SY.pend)sySend(c)},6e3)}else if(m.t==="merged"&&m.s?.st)syTake(m.s)});
+      c.on("close",()=>{clearTimeout(lost);if(SY.peer===g){syStop();retry(2e3);syPaint()}})});
+    g.on("error",()=>{if(SY.peer===g){syStop();retry(5e3)}})})}
+document.addEventListener("visibilitychange",()=>{if(document.hidden){SY.hid=Date.now();return}if(!pairInfo()||SY.ui)return;const slept=Date.now()-(SY.hid||0)>1e4;
+  if(!SY.peer||slept||(SY.peer.disconnected&&!SY.conns.size)){syStop();syAuto()}});addEventListener("online",()=>{if(!SY.conns.size)syStop();syAuto()});
 const syAgo=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?"just now":m<60?`${m} min ago`:m<1440?`${Math.round(m/60)} h ago`:`${Math.round(m/1440)} days ago`};
-const syStatus=()=>{const p=pairInfo();if(!p)return"Not connected yet";const on=[...SY.conns].some(c=>c.open);return(on?"Connected now":"Paired. Open the app on both devices to sync")+(S.sy?.at?` · last sync ${syAgo(S.sy.at)}`:"")};
-function syPaint(){const e=$("syStat");if(e)e.textContent=syStatus();const b=$("syNow");if(b)b.hidden=!(SY.role==="join"&&[...SY.conns].some(c=>c.open))&&!(SY.role==="host"&&SY.conns.size)}
+const syStatus=()=>{const p=pairInfo();if(!p)return"Not connected yet";const on=[...SY.conns].some(c=>c.open);return(on?"Connected now":SY.note||"Waiting for the other device. Open the app there too")+(S.sy?.at?` · last sync ${syAgo(S.sy.at)}`:"")};
+function syPaint(){for(const k of["syStat","pcSync"]){const e=$(k),t=syStatus();if(e&&e.textContent!==t)e.textContent=t}const b=$("syNow");if(b)b.hidden=!(SY.role==="join"&&[...SY.conns].some(c=>c.open))&&!(SY.role==="host"&&SY.conns.size)}
 const fmtClock=t=>new Date(t).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
 /* the copy from just before the first scan can be restored for one day */
 function syUndoAt(){try{const u=JSON.parse(localStorage.getItem(UNDO_KEY));if(u&&Date.now()-u.at<864e5)return u.at;localStorage.removeItem(UNDO_KEY)}catch(e){}return 0}
@@ -137,5 +142,3 @@ async function syOpen(mode,code){syStop();SY.ui=1;const box=document.createEleme
     const loop=async t=>{if(over||!cam)return;if(t-last>180&&v.videoWidth){last=t;let s="";try{if(det)s=(await det.detect(v))[0]?.rawValue||"";else{const k=Math.min(1,640/v.videoWidth);cv.width=v.videoWidth*k;cv.height=v.videoHeight*k;cx.drawImage(v,0,0,cv.width,cv.height);s=jsQR(cx.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height)?.data||""}}catch(e){}
         const m=s.match(/#pair=([A-Z0-9]{8})$/);if(m&&cam){cam.getTracks().forEach(t=>t.stop());cam=null;v.hidden=true;sfx("pop");$("syIn").value=m[1];return join(m[1])}}raf=requestAnimationFrame(loop)};raf=requestAnimationFrame(loop)}
   catch(e){msg("No camera here. Type the code instead.")}}
-/* the phone's own camera app can open the QR link too */
-{const m=location.hash.match(/^#pair=([A-Z0-9]{8})$/);if(m){history.replaceState(null,"",location.pathname);setTimeout(()=>syOpen("scan",m[1]),900)}else setTimeout(syAuto,2500)}
