@@ -798,7 +798,7 @@ button:active:not(:disabled):not(.choice){transform:scale(.95)}
 /* ---------- data ---------- */
 // [word, pronunciation, pos, thai, definition, example, example-thai, closest word, scene theme, scene emoji (main first)]
 /* computer layout switch (the rest is in "Computer layout" near the end) */
-const PCQ=matchMedia("(min-width:900px)"),isPC=()=>PCQ.matches,pcSeen=[],PC_HINT="Keys: 1–4 answer, Space flips the card, ← Again, → Got it";
+const PCQ=matchMedia("(min-width:900px)"),isPC=()=>PCQ.matches,pcSeen=[],PC_HINT="Keys: 1–4 answer, Space flips, Right Ctrl plays the word, ← Again, → Got it";
 const DECKS=[
  {id:"a1",lv:"A1",name:"A1 · Beginner",desc:"Everyday basics",band:"IELTS ~3",c:["#4f8a4a","#22401f"],w:[
   ["happy","HAP-ee","adj.","มีความสุข","Feeling good and pleased.","The children were happy at the beach.","เด็กๆ มีความสุขที่ชายหาด","glad","sea",["😄","🏖️","🌞"]],
@@ -3314,7 +3314,7 @@ function show(c,type){cur=c;try{if(isPC())pcCard(c)}catch(e){}ctype=type||pickTy
   if(w){$("result").hidden=true;$("result").innerHTML="";$("checkBtn").disabled=false;$("ans").value="";
     $("taskQ").innerHTML=ctype==="write"?`Write an English sentence using <b>${esc(c.w)}</b>`:`What does <b>${esc(c.w)}</b> mean? Explain in your own words (Thai or English).`;
     $("ans").placeholder=ctype==="write"?"Write your sentence here":"e.g. It means… You use it when…";
-    $("hint").textContent="Answer, tap Check, then swipe for the next word"}}
+    $("hint").textContent=isPC()?"Type your answer and check it. Right Ctrl plays the word":"Answer, tap Check, then swipe for the next word"}}
 /* quiz types: syn = closest word, def = word from meaning, img = word from picture, spell = type what you hear */
 const QT={cloze:"Which completes the sentence?",syn:"What's the closest word?",def:"Which word matches this meaning?",img:"Which word is this picture?",spell:"Listen and type the word"};
 let qtype="syn",answer="";
@@ -4357,6 +4357,10 @@ async function syOpen(mode,code){syStop();SY.ui=1;const box=document.createEleme
     const loop=async t=>{if(over||!cam)return;if(t-last>180&&v.videoWidth){last=t;let s="";try{if(det)s=(await det.detect(v))[0]?.rawValue||"";else{const k=Math.min(1,640/v.videoWidth);cv.width=v.videoWidth*k;cv.height=v.videoHeight*k;cx.drawImage(v,0,0,cv.width,cv.height);s=jsQR(cx.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height)?.data||""}}catch(e){}
         const m=s.match(/#pair=([A-Z0-9]{8})$/);if(m&&cam){cam.getTracks().forEach(t=>t.stop());cam=null;v.hidden=true;sfx("pop");$("syIn").value=m[1];return join(m[1])}}raf=requestAnimationFrame(loop)};raf=requestAnimationFrame(loop)}
   catch(e){msg("No camera here. Type the code instead.")}}
+/* right Ctrl plays the word (also while typing an answer); not when it is part of a shortcut such as Ctrl+C */
+{let solo=false;document.addEventListener("keydown",e=>{solo=e.code==="ControlRight"&&(e.repeat?solo:true)},true);addEventListener("blur",()=>solo=false);document.addEventListener("pointerdown",()=>solo=false,true);
+  document.addEventListener("keyup",e=>{if(e.code!=="ControlRight"||!solo)return;solo=false;if(!isPC()||!$("sheet").hidden)return;
+    if(!$("v-review").hidden){if(cur&&!$("stage").hidden)speak(cur.w)}else if(!$("v-mine").hidden&&pcSel&&document.querySelector(".mside"))speak(pcSel)},true)}
 /* computer keyboard on the Review page: 1-4 answers the quiz, Space flips, arrows rate */
 document.addEventListener("keydown",e=>{if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||e.repeat||$("v-review").hidden||!$("sheet").hidden||!cur||$("stage").hidden)return;const t=e.target;if(t===$("card")&&!/^[1-4]$/.test(e.key))return;if(t.matches?.("input,textarea,select"))return;
   if(/^[1-4]$/.test(e.key)){const b=$("choices").hidden||$("card").classList.contains("flipped")?null:$("choices").children[e.key-1];if(b&&!b.disabled){e.preventDefault();b.click()}return}
