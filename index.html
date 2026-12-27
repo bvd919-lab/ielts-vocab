@@ -339,6 +339,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 .bad{color:var(--bad)}.bad::before{content:"✗ "}.good{color:var(--confident)}.good::before{content:"✓ "}.phpop .bad::before,.phpop .good::before{content:""}
 .wtxt{width:100%;box-sizing:border-box;min-height:260px;background:var(--surface);color:var(--fg);border:1.5px solid var(--surface-3);border-radius:14px;padding:12px;font:15px/1.6 Georgia,serif;resize:vertical}
 .w2,.w2l,.w2r{display:contents}
+.sytop{flex:none;width:44px;border-radius:16px;background:var(--surface);color:var(--familiar);display:grid;place-items:center}.sytop.busy svg{animation:syspin 1s linear infinite}@keyframes syspin{to{transform:rotate(-360deg)}}@media (prefers-reduced-motion:reduce){.sytop.busy svg{animation:none}}@media (min-width:900px){.sytop{display:none}}
 .sybox{display:flex;flex-direction:column;gap:12px}.syqr{background:#fff;border-radius:16px;padding:6px;width:min(280px,100%);margin:0 auto;box-sizing:border-box}.syqr svg{display:block;width:100%;height:auto}.sycode{text-align:center;font:800 28px var(--display);letter-spacing:.12em}
 .sybox ol{margin:0;padding-left:20px;line-height:1.7}.sycam{width:100%;aspect-ratio:1;object-fit:cover;border-radius:16px;background:#000}.syin{background:var(--surface-2);color:var(--fg);border:0;border-radius:12px;padding:12px;font:800 22px var(--display);letter-spacing:.1em;text-align:center;text-transform:uppercase}.sydone{display:flex;flex-direction:column;gap:10px}.sydone>b{font:800 22px var(--display);color:var(--confident)}
 .sbmode{display:flex;background:var(--surface);border-radius:99px;padding:4px}.sbmode button{flex:1;padding:9px 0;border-radius:99px;font:700 13px var(--display);color:var(--muted);background:none}.sbmode button.on{background:var(--surface-3);color:var(--fg)}
@@ -652,6 +653,7 @@ button:active:not(:disabled):not(.choice){transform:scale(.95)}
       <span class="stat" title="Reviewed today"><i class="ring" id="goalRing" style="--c:var(--familiar)"></i><span id="today">0</span><small>/<span id="goal">12</span></small></span>
       <span class="stat" title="Level"><i class="ring" id="lvlRing" style="--c:var(--ai-a)"></i>Lvl <span id="lvl">1</span></span>
     </div>
+    <button class="sytop" id="syTop" hidden aria-label="Sync with your other device"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.500-4L3 9.500M4 13a8 8 0 0 0 14.500 4l2.500-2.500"/><path d="M3 4v5.500h5.500M21 20v-5.500h-5.500"/></svg></button>
     <label class="picker"><select id="filter" aria-label="Choose deck"></select></label>
   </div>
 
@@ -4285,32 +4287,40 @@ function syServe(c,pair,done){c.on("data",raw=>{let m;try{m=JSON.parse(raw)}catc
     if(m.t!=="state"||!m.s||typeof m.s.st!=="object")return;if(!pair&&syBusy())return c.send(JSON.stringify({t:"busy"}));
     try{const mine=syOut(),n0=syWords(mine),n1=syWords(m.s),o=syMerge(mine,{...DEFAULTS(),...m.s});o.sy=syBase(o,syRand(10));const sum={words:syWords(o),a:n0,b:n1};
       const sec=pair||undefined;c.send(JSON.stringify({t:"merged",s:o,sum,sec}));syApplyBase(o);done?.(sum)}catch(e){console.error(e);c.send(JSON.stringify({t:"fail"}))}})}
-function syApplyBase(o){const sy=o.sy,n=S.total;syApply(o);S.sy=sy;save();if(!SY.ui&&S.total>n)toast(`Synced ${S.total-n} cards from your other device`)}
+function syApplyBase(o){const sy=o.sy,n=S.total;syApply(o);S.sy=sy;save();SY.n=(SY.n||0)+1;if(!SY.ui&&S.total>n)toast(`Synced ${S.total-n} cards from your other device`)}
 const sySend=c=>{const s=syOut();SY.sent=s;c.send(JSON.stringify({t:"state",s}))};
 /* the answer can arrive after another card was rated, or while an essay is open: join it with what changed since sending, and wait if busy */
 function syTake(o,force){if(!force&&syBusy()){SY.pend=o;clearTimeout(SY.pt);SY.pt=setTimeout(()=>{if(SY.pend===o)syTake(o)},3000);return}
   SY.pend=null;const now=syOut();if(SY.sent&&syHash({...now,sy:0})!==syHash({...SY.sent,sy:0})){const z=syBase(SY.sent,"mid"),sy=o.sy,r=syMerge({...now,sy:z},{...o,sy:z});r.sy=sy;syApplyBase(r);SY.mark=""}else syApplyBase(o);syPaint()}
 /* already paired: whichever device opens first waits, the other one connects to it */
+const SY_BLOCK="Found the other device, but this network blocks the connection. Try another Wi-Fi";
 /* heartbeat: a phone that slept leaves a dead connection that still looks open, so check it and reconnect */
 function syBeat(c,m){c.seen=Date.now();if(m.t==="ping"){c.send('{"t":"pong"}');return true}if(m.t==="pong"){c.beats=1;return true}return false}
 setInterval(()=>{if(document.hidden)return;SY.conns.forEach(c=>{if(!c.open)return;if(c.beats&&Date.now()-c.seen>16e3){try{c.close()}catch(e){}SY.conns.delete(c);return}try{c.send('{"t":"ping"}')}catch(e){}});syPaint()},5e3);
 async function syAuto(){const p=pairInfo();if(!p||SY.peer||SY.ui||!navigator.onLine||document.hidden)return;try{await loadJs("./peerjs.min.js")}catch(e){return}if(SY.peer||SY.ui)return;
   const retry=ms=>{clearTimeout(SY.again);SY.again=setTimeout(()=>{syStop();syAuto()},ms)},tick=f=>{clearInterval(SY.timer);SY.timer=setInterval(()=>{if(!document.hidden&&!syBusy()&&syMark()!==SY.mark)f()},5e3)};
-  const id="pictvocab-"+p.s,h=SY.peer=newPeer(id);SY.role="wait";SY.note="";
-  h.on("connection",c=>{SY.role="host";SY.conns.add(c);SY.note="";syServe(c,null,()=>syPaint());c.on("close",()=>{SY.conns.delete(c);syPaint()});c.on("open",syPaint)});
+  const id="pictvocab-"+p.s,h=SY.peer=newPeer(id);SY.role="wait";
+  h.on("connection",c=>{SY.role="host";SY.conns.add(c);const lost=setTimeout(()=>{if(!c.open){SY.conns.delete(c);SY.note=SY_BLOCK;syPaint()}},12e3);syServe(c,null,()=>syPaint());c.on("close",()=>{clearTimeout(lost);if(!c.seen)SY.note=SY_BLOCK;SY.conns.delete(c);syPaint()});c.on("open",()=>{clearTimeout(lost);SY.note="";c.seen=Date.now();syPaint()})});
   h.on("open",()=>{if(SY.peer===h)tick(()=>SY.conns.forEach(c=>c.open&&c.send(JSON.stringify({t:"poke"}))))});h.on("disconnected",()=>{if(SY.peer===h&&!SY.conns.size)retry(5e3)});
   h.on("error",e=>{if(SY.peer!==h)return;if(e.type!=="unavailable-id"){if(!SY.conns.size){SY.note="Can't reach the sync service. Trying again";syPaint();retry(2e4)}return}
     try{h.destroy()}catch(x){}const g=SY.peer=newPeer();SY.role="join";
-    g.on("open",()=>{const c=g.connect(id,{reliable:true}),lost=setTimeout(()=>{if(SY.peer===g&&!c.open){SY.note="Found the other device, but this network blocks the connection. Put both on the same home Wi-Fi or a phone hotspot";syStop();syPaint();retry(8e3)}},14e3);
+    g.on("open",()=>{const c=g.connect(id,{reliable:true}),lost=setTimeout(()=>{if(SY.peer===g&&!c.open){SY.note=SY_BLOCK;syStop();syPaint();retry(8e3)}},14e3);
       c.on("open",()=>{clearTimeout(lost);SY.note="";c.seen=Date.now();SY.conns.add(c);syPaint();if(!syBusy())sySend(c);tick(()=>SY.pend||sySend(c))});
       c.on("data",raw=>{let m;try{m=JSON.parse(raw)}catch(x){return}if(syBeat(c,m))return;if(m.t==="poke"){if(!syBusy()&&!SY.pend)sySend(c)}else if(m.t==="busy"){clearTimeout(SY.bt);SY.bt=setTimeout(()=>{if(c.open&&!syBusy()&&!SY.pend)sySend(c)},6e3)}else if(m.t==="merged"&&m.s?.st)syTake(m.s)});
-      c.on("close",()=>{clearTimeout(lost);if(SY.peer===g){syStop();retry(2e3);syPaint()}})});
+      c.on("close",()=>{clearTimeout(lost);if(SY.peer===g){if(!c.beats&&!c.seen)SY.note=SY_BLOCK;syStop();retry(2e3);syPaint()}})});
     g.on("error",()=>{if(SY.peer===g){syStop();retry(5e3)}})})}
-document.addEventListener("visibilitychange",()=>{if(document.hidden){SY.hid=Date.now();return}if(!pairInfo()||SY.ui)return;const slept=Date.now()-(SY.hid||0)>1e4;
-  if(!SY.peer||slept||(SY.peer.disconnected&&!SY.conns.size)){syStop();syAuto()}});addEventListener("online",()=>{if(!SY.conns.size)syStop();syAuto()});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){SY.hid=Date.now();if(!isPC()&&!SY.ui&&SY.peer)syStop();return}if(!pairInfo()||SY.ui)return;const slept=Date.now()-(SY.hid||0)>1e4;
+  if(!SY.peer||slept||(SY.peer.disconnected&&!SY.conns.size)){syStop();syAuto()}});addEventListener("online",()=>{if(!SY.conns.size)syStop();syAuto()});addEventListener("pagehide",()=>{if(SY.peer)syStop()});addEventListener("pageshow",e=>{if(e.persisted)syAuto()});
+/* Sync button: sync right away, or drop whatever is stuck and connect again; always says how it ended */
+const syAsk=()=>{let k=0;SY.conns.forEach(c=>{if(c.open){k++;try{SY.role==="join"?SY.pend||sySend(c):c.send(JSON.stringify({t:"poke"}))}catch(e){}}});return k};
+async function syNow(){if(!pairInfo())return syOpen(isPC()?"show":"scan");if(SY.now)return;if(!navigator.onLine)return toast("You're offline");SY.now=1;syPaint();const t0=Date.now(),n0=SY.n||0,s0=S.total;
+  const wait=ms=>new Promise(ok=>{const e=Date.now()+ms,i=setInterval(()=>{if((SY.n||0)>n0||Date.now()>e){clearInterval(i);ok((SY.n||0)>n0)}},150)});
+  let ok=syAsk()?await wait(5000):false;if(!ok){SY.note="";syStop();syAuto();ok=await wait(2e4)}
+  SY.now=0;syPaint();if(!ok)toast(SY.note||"Couldn't reach the other device. Open the app there, or try another Wi-Fi, then tap again");else if(S.total<=s0)toast("Synced. Both devices match")}
+
 const syAgo=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?"just now":m<60?`${m} min ago`:m<1440?`${Math.round(m/60)} h ago`:`${Math.round(m/1440)} days ago`};
 const syStatus=()=>{const p=pairInfo();if(!p)return"Not connected yet";const on=[...SY.conns].some(c=>c.open);return(on?"Connected now":SY.note||"Waiting for the other device. Open the app there too")+(S.sy?.at?` · last sync ${syAgo(S.sy.at)}`:"")};
-function syPaint(){for(const k of["syStat","pcSync"]){const e=$(k),t=syStatus();if(e&&e.textContent!==t)e.textContent=t}const b=$("syNow");if(b)b.hidden=!(SY.role==="join"&&[...SY.conns].some(c=>c.open))&&!(SY.role==="host"&&SY.conns.size)}
+function syPaint(){for(const k of["syStat","pcSync"]){const e=$(k),t=syStatus();if(e&&e.textContent!==t)e.textContent=t}const p=!!pairInfo();for(const k of["syNow","syTop","pcSyncB"]){const b=$(k);if(!b)continue;b.hidden=!p;b.disabled=!!SY.now;b.classList.toggle("busy",!!SY.now);if(k!=="syTop")b.textContent=SY.now?"Syncing…":"Sync now"}}
 const fmtClock=t=>new Date(t).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
 /* the copy from just before the first scan can be restored for one day */
 function syUndoAt(){try{const u=JSON.parse(localStorage.getItem(UNDO_KEY));if(u&&Date.now()-u.at<864e5)return u.at;localStorage.removeItem(UNDO_KEY)}catch(e){}return 0}
@@ -4318,7 +4328,7 @@ function syPanel(){return`<div class="panel"><h3>Phone + computer</h3><span clas
     <div class="trow"><button class="${pairInfo()?"ghost":"primary"}" id="syShow">Show QR code</button><button class="ghost" id="syScan">Scan QR code</button></div>
     <button class="ghost" id="syNow" hidden>Sync now</button>${syUndoAt()?`<button class="ghost" id="syUndo">Undo pairing: go back to ${fmtClock(syUndoAt())}</button>`:""}${pairInfo()?`<button class="ghost" id="syOff">Disconnect devices</button>`:""}</div>`}
 function syWire(){if(!$("syShow"))return;$("syShow").onclick=()=>syOpen("show");$("syScan").onclick=()=>syOpen("scan");
-  $("syNow").onclick=()=>{SY.conns.forEach(c=>{if(c.open)SY.role==="join"?sySend(c):c.send(JSON.stringify({t:"poke"}))});toast("Syncing…")};
+  $("syNow").onclick=syNow;
   if($("syUndo"))$("syUndo").onclick=()=>{try{const u=JSON.parse(localStorage.getItem(UNDO_KEY))?.s;if(!u?.st)throw 0;const k=S.aiKey;syStop();localStorage.removeItem(PAIR_KEY);S=Object.assign(DEFAULTS(),u,{aiKey:k});delete S.sy;if(S.day!==todayStr){S.day=todayStr;S.today=0}localStorage.removeItem(UNDO_KEY);save();fillFilter();header();cur=null;hist=[];buildQueue();next();renderProfile();toast("Went back. The devices are disconnected")}catch(e){toast("Couldn't undo")}};
   if($("syOff"))$("syOff").onclick=()=>{syStop();localStorage.removeItem(PAIR_KEY);renderProfile();toast("Disconnected. Progress stays on both devices")};syPaint()}
 /* ---------- first pairing ---------- */
@@ -4371,9 +4381,9 @@ function pcHeader(){if(!isPC())return;const o=$("filter").selectedOptions[0],g=g
   const s=planStats(),bar=(n,a,b,c)=>`<div class="rb"><div><b style="font-weight:500">${n}</b><span>${a} / ${b}</span></div><i style="--c:${c};--p:${b?Math.min(100,a/b*100):0}"></i></div>`;
   $("pcRail").innerHTML=`<section><h2>Left today</h2>${bar("New words",Math.min(s.newN,s.newT),s.newT,"var(--new)")}${bar("Review",s.rvN,Math.max(s.rvT,revT()),"var(--confident)")}${bar("Practice tasks",s.ticked,s.items,"var(--learning)")}<button class="ghost" id="rPlan">Open today's plan</button></section>
     <section style="gap:0"><h2 style="margin-bottom:6px">Just seen</h2>${pcSeen.length?pcSeen.slice(0,innerHeight<760?3:5).map(x=>`<div class="seen"><span><b>${esc(x.w)}</b><small>${esc(x.th)}</small></span><em class="${x.ok?"":"no"}">${x.ok?"Got it":"Again"}</em></div>`).join(""):'<span class="note">Words you answer show up here.</span>'}</section>
-    ${pairInfo()?`<section style="gap:4px"><h2>Phone sync</h2><span class="note" id="pcSync">${syStatus()}</span></section>`:""}
+    ${pairInfo()?`<section style="gap:4px"><h2>Phone sync</h2><span class="note" id="pcSync">${syStatus()}</span><button class="ghost" id="pcSyncB" style="margin-top:8px"${SY.now?" disabled":""}>${SY.now?"Syncing…":"Sync now"}</button></section>`:""}
     <section class="rcity"><div><h2>My city</h2><span class="note">${city().coins.toLocaleString("en")} coins</span></div><button class="ghost" id="rCity">Open city</button></section>`;
-  $("rPlan").onclick=openPlan;$("rCity").onclick=openCity}
+  $("rPlan").onclick=openPlan;if($("pcSyncB"))$("pcSyncB").onclick=syNow;$("rCity").onclick=openCity}
 function pcCard(c){let l=$("pcl");l.innerHTML=`<h2>${esc(c.w)}</h2><span>${esc(posLabel(c.pos))}${levelOf(c)?", "+esc(levelOf(c)):""}</span>${S.l2==="en"?"":`<p>${esc(L2(c,"th"))}</p>`}<button type="button">Play sound</button>`;
   l.querySelector("button").onclick=e=>{e.stopPropagation();speak(c.w)};const y=$("pcSyn");y.textContent=c.syn&&c.syn!=="—"?c.syn:"";y.classList.toggle("eico",!y.textContent)}
 function pcExplore(L){const sec=(t,ds,note)=>{if(!ds.length)return;const s=document.createElement("section");s.className="xs";s.innerHTML=`<h3 class="sech" style="margin:0">${t}</h3><div class="xg"></div>${note?`<p class="note">${note}</p>`:""}`;ds.forEach(d=>s.children[1].append(deckEl(d)));L.append(s)};
@@ -4411,6 +4421,7 @@ document.body.dataset.v="review";
 {const b=$("navWr");b.onclick=()=>go("prac")}
 function pcMode(){document.body.classList.toggle("pcm",isPC());if(isPC())pcClean(document.body);header();const v=pcView();document.body.dataset.v=v;if(v!=="review"&&v!=="city")go(v)}
 pcMode();if(cur&&isPC()){pcCard(cur);$("hint").textContent=PC_HINT}PCQ.addEventListener("change",()=>{pcMode();if(cur)pcCard(cur)});
+$("syTop").onclick=syNow;syPaint();
 /* the phone's own camera app can open the QR link too */
 {const m=location.hash.match(/^#pair=([A-Z0-9]{8})$/);if(m){history.replaceState(null,"",location.pathname);setTimeout(()=>syOpen("scan",m[1]),900)}else setTimeout(syAuto,2500)}
 </script>
